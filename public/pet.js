@@ -239,20 +239,23 @@ function applyFace(svg,face,fromPose){
  svg.dataset.resting=faceEmote(face,svg.dataset.mood)
  setMimoEmote(svg,svg.dataset.resting,from)
 }
-function continueMimoFace(previous,next){
+function continueMimoFace(previous,next,force=false){
  if(!next)return
  const faces=(next.dataset.faces||'').split(',').filter(Boolean)
  next.dataset.nextFace=Date.now()+FACE_INTERVAL
  if(previous&&next.dataset.stage===previous.dataset.stage){
-  if(faces.length&&previous.dataset.faces===next.dataset.faces&&faces.includes(previous.dataset.face)){
+  // A true change in care state shows the natural face immediately. A
+  // background refresh of the same state does not reset the rotation.
+  if(!force&&previous.dataset.preview===next.dataset.preview&&previous.dataset.mood===next.dataset.mood&&
+     previous.dataset.faces===next.dataset.faces&&(!previous.dataset.face||faces.includes(previous.dataset.face))){
    applyFace(next,previous.dataset.face,currentMimoPose(previous))
    next.dataset.nextFace=previous.dataset.nextFace||next.dataset.nextFace
   }else setMimoEmote(next,next.dataset.emote,currentMimoPose(previous))
  }
 }
 function nextSelectedFace(faces,current){
- if(faces.length<2)return faces[0]||''
- return faces[(faces.indexOf(current)+1)%faces.length]
+ const cycle=['',...faces]
+ return cycle[(cycle.indexOf(current)+1)%cycle.length]
 }
 if(typeof module!=='undefined')module.exports={mimoPose,contourPath,mixMimoPose,easeMimo,faceEmote,nextSelectedFace,FACE_INTERVAL,companionBackground,MOOD_INFO}
 
@@ -264,10 +267,11 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  const scale=(baby?.79:adult?1.03:.94)*(travel?.77:1)
  // Unowned faces can only be drawn in deliberate shop previews; never on the dashboard.
  const faces=options.previewFace&&Object.hasOwn(FACE_EMOTES,options.previewFace)?[options.previewFace]:faceRules.selectedFaces(pet)
- const face=faces[0]||'',restingEmote=faceEmote(face,feeling)
+ const preview=!!options.previewFace
+ const face=preview?faces[0]||'':faces.includes(options.startFace)?options.startFace:'',restingEmote=faceEmote(face,feeling)
  const body='M-74 2C-74-7-65-7-60-15C-33-57 33-57 60-15C65-7 74-7 74 2Q74 11 63 15C43 59-43 59-63 15Q-74 11-74 2Z'
  const foot=x=>`<g transform="translate(${x} 45)"><ellipse class="toe" rx="9" ry="7" fill="#ffe1aa"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2"/></g>`
- return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" data-face="${face}" data-faces="${faces.join(',')}" data-mood="${feeling}" data-background="${background}" data-stage="${stage(peak)}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
+ return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" data-face="${face}" data-faces="${faces.join(',')}" data-preview="${preview}" data-mood="${feeling}" data-background="${background}" data-stage="${stage(peak)}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
  <defs>
  <radialGradient id="${id}skin" cx=".4" cy=".35" r=".7"><stop stop-color="#ffed95"/><stop offset=".76" stop-color="#ffdc64"/><stop offset="1" stop-color="#f8c350"/></radialGradient>
  <radialGradient id="${id}blush"><stop stop-color="#f48c58" stop-opacity=".85"/><stop offset="1" stop-color="#f48c58" stop-opacity="0"/></radialGradient>
@@ -304,7 +308,7 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
 }
 if(typeof module!=='undefined')module.exports.lemon=lemon
 let category='Accesorios'
-function shop(preview,section,replay=false){
+function shop(preview,section,replay=false,justEquipped=null){
  const previousScene=sheet.querySelector('.scene .lemon')
  const demo=preview==='marlon'||preview==='flag'
  if(section)category=section
@@ -324,17 +328,17 @@ function shop(preview,section,replay=false){
 
  modal('Tienda de Mimo',`<div class="boutique">
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">${coin()} ${pet.coins} ${pet.coins===1?'moneda':'monedas'}</b></div>
- <div class="scene ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()),{previewFace:isFace?preview:null})}</div>
+ <div class="scene ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()),{previewFace:isFace?preview:null,startFace:justEquipped})}</div>
  ${demo?btn('replay:'+preview,'↻ Repetir animación','plain replay'):''}
  ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${auto&&equipped?'<small>✓ En uso</small>':!owned&&pet.coins<price?'<small>Faltan '+(price-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
  ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
- ${category==='Caras'?`<div class="faceSelectionInfo"><b>Mis caras · ${selected.length}</b><small>${selected.length===0?'Mimo expresa su estado natural.':selected.length===1?'Una cara fija, sin alternar.':'Se alternan cada 12 segundos.'} Los estados naturales indican sus cuidados.</small>${selected.length?btn('equip:natural-face','Usar estado natural','plain'):''}</div><h3 class="naturalTitle">Estados naturales · automáticos</h3><div class="naturalStates">${['calm','cheer','sad','sleep'].map(state=>`<div class="naturalState ${status.label===MOOD_INFO[state].label||state==='sad'&&mood()==='low'?'current':''}"><span class="sample">${lemon({peak:pet.peak},state,state==='sad'?2:0)}</span><b>${MOOD_INFO[state].label}</b>${status.label===MOOD_INFO[state].label||state==='sad'&&mood()==='low'?'<small>Ahora</small>':''}</div>`).join('')}</div><h3 class="naturalTitle">Caras de la tienda</h3>`:''}
+ ${category==='Caras'?`<div class="faceSelectionInfo"><b>Mis caras · ${selected.length}</b><small>${selected.length===0?'Mimo expresa su estado natural.':selected.length===1?'Alterna su estado natural con tu cara cada 12 segundos.':'Alterna su estado natural y las caras seleccionadas cada 12 segundos.'} Los estados naturales indican sus cuidados.</small>${selected.length?btn('equip:natural-face','Usar estado natural','plain'):''}</div><h3 class="naturalTitle">Estados naturales · automáticos</h3><div class="naturalStates">${['calm','cheer','sad','sleep'].map(state=>`<div class="naturalState ${status.label===MOOD_INFO[state].label||state==='sad'&&mood()==='low'?'current':''}"><span class="sample">${lemon({peak:pet.peak},state,state==='sad'?2:0)}</span><b>${MOOD_INFO[state].label}</b>${status.label===MOOD_INFO[state].label||state==='sad'&&mood()==='low'?'<small>Ahora</small>':''}</div>`).join('')}</div><h3 class="naturalTitle">Caras de la tienda</h3>`:''}
  ${(category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:category==='Fondos'?['Fondos']:['Emociones']).map(group=>`<div class="shopGroup">${category==='Accesorios'?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${group==='Fondos'?btn('try:auto-background',`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak})}</span>Según la hora<small>Siempre gratis</small>${!pet.wear.Fondos?'<span class="owned">✓ En uso</span>':''}`,auto?'selected':''):''}${Object.entries(items).filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
  btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{previewFace:group==='Emociones'?id:null})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
- continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'))
+ continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'),!!justEquipped)
  if(demo){
   const svg=sheet.querySelector('.scene .lemon')
   // Accessory demonstrations animate the accessory, not a locked expression.
@@ -361,7 +365,7 @@ function reactMimo(svg,stretch=false){
 }
 // Touch and routine rewards use a gesture; they never unlock another face.
 function emote(svg,reason){
- if(!svg||!reason||svg.dataset.mood==='sleep')return
+ if(!svg||!reason)return
  reactMimo(svg,reason==='reward')
 }
 function refreshSceneBackground(svg,now){
@@ -382,7 +386,8 @@ function updateMimoMood(svg,mood){
  svg.classList.remove('calm','cheer','sad','low','sleep')
  svg.classList.add(mood)
  svg.dataset.mood=mood
- if(!svg.dataset.face)applyFace(svg,'',from)
+ applyFace(svg,'',from)
+ svg.dataset.nextFace=Date.now()+FACE_INTERVAL
 }
 function idle(){
  if(!document.hidden){
@@ -390,7 +395,7 @@ function idle(){
   document.querySelectorAll('.portrait .lemon,.welcome .lemon,dialog[open] .scene .lemon').forEach(svg=>{
    refreshSceneBackground(svg,now)
    const faces=(svg.dataset.faces||'').split(',').filter(Boolean)
-   if(faces.length<2)return
+   if(!faces.length||svg.dataset.preview==='true')return
    if(!svg.dataset.nextFace)svg.dataset.nextFace=ms+FACE_INTERVAL
    if(ms>=Number(svg.dataset.nextFace)){
     applyFace(svg,nextSelectedFace(faces,svg.dataset.face))

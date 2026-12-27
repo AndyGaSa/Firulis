@@ -54,12 +54,12 @@ test('Travel backgrounds preserve the original atlas and select the new postcard
 test('New accessories and emotions render across all growth stages',()=>{
  const {items}=require('./public/game')
  for(const peak of [1,3,6])for(const key of ['scarf','petal','mushroom','rainhat','leafbow','bandana','brooch','proud','cheeky','zen']){
-  const scene=lemon({peak,owned:[key],wear:{[items[key][0]]:key}})
+  const scene=lemon({peak,owned:[key],wear:{[items[key][0]]:key}},'calm',0,{startFace:key})
   assert.ok(scene.startsWith('<svg'))
   assert.notEqual(scene.replace(/mimo\d+/g,'mimo'),lemon({peak}).replace(/mimo\d+/g,'mimo'),key)
   assert.ok(!scene.includes('undefined'))
  }
- for(const face of ['proud','cheeky','zen'])assert.match(lemon({owned:[face],wear:{Emociones:face}}),new RegExp('data-resting="'+face+'"'))
+ for(const face of ['proud','cheeky','zen'])assert.match(lemon({owned:[face],wear:{Emociones:face}},'calm',0,{startFace:face}),new RegExp('data-resting="'+face+'"'))
 })
 
 test('Natural mood is separate from cosmetics; only explicit previews can show an unowned face',()=>{
@@ -69,7 +69,7 @@ test('Natural mood is separate from cosmetics; only explicit previews can show a
  assert.match(lemon({},'sleep'),/data-emote="asleep"/)
  assert.match(lemon({},'low',3),/data-emote="sigh"/)
  for(const state of ['calm','cheer','sleep','low','sad']){
-  const scene=lemon({owned:['love'],wear:{Emociones:'love'}},state)
+  const scene=lemon({owned:['love'],wear:{Emociones:'love'}},state,0,{startFace:'love'})
   assert.match(scene,/data-face="love"/)
   assert.match(scene,/data-emote="calm"/)
   assert.ok(scene.includes('data-mood="'+state+'"'))
@@ -77,14 +77,20 @@ test('Natural mood is separate from cosmetics; only explicit previews can show a
  assert.notDeepEqual(mimoPose(faceEmote('','cheer')),mimoPose(faceEmote('happy','cheer'),'happy'))
  assert.notDeepEqual(mimoPose(faceEmote('','sleep')),mimoPose(faceEmote('sleepy','sleep'),'sleepy'))
 })
-test('Rotation deterministically walks only selected faces with a 12 second dwell',()=>{
+test('Rotation alternates the natural state with only owned selected faces every 12 seconds',()=>{
  assert.equal(FACE_INTERVAL,12000)
  assert.equal(nextSelectedFace([],'love'),'')
- assert.equal(nextSelectedFace(['love'],'love'),'love')
+ assert.equal(nextSelectedFace(['love'],'love'),'')
+ assert.equal(nextSelectedFace(['love'],''),'love')
  assert.equal(nextSelectedFace(['love','zen'],'love'),'zen')
- assert.equal(nextSelectedFace(['love','zen'],'zen'),'love')
+ assert.equal(nextSelectedFace(['love','zen'],'zen'),'')
+ assert.equal(nextSelectedFace(['love','zen'],''),'love')
  const scene=lemon({owned:['love','zen','happy'],faces:['love','zen','wink','love'],wear:{Emociones:'love'}})
  assert.match(scene,/data-faces="love,zen"/)
+ assert.match(scene,/data-face=""/)
+ assert.match(lemon({owned:['love'],wear:{Emociones:'love'}},'cheer'),/data-emote="cared"/)
+ assert.match(lemon({owned:['love'],wear:{Emociones:'love'}},'cheer',0,{startFace:'wink'}),/data-face=""/)
+ assert.match(lemon({owned:['love','zen'],faces:['love','zen']},'cheer',0,{startFace:'zen'}),/data-face="zen"/)
 })
 test('Default scene follows the clock; purchased postcards and night remain unchanged',()=>{
  const phases=[

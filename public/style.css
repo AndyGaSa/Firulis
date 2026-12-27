@@ -330,3 +330,14 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .naturalState.current{border-color:#9c85d3;background:#f0eafb}
 .naturalState small{font-size:10px;color:#6249a3;font-weight:650}
 @media(prefers-reduced-motion:reduce){.companion{transition:none}.lemon *{animation:none!important}}
+
+/* Mimo is one touch target over the entire card; the shop stays independent. */
+.companion{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.companion>.portrait{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;padding:0;background:transparent;outline:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.companion>.portrait .lemon{width:59%;height:100%;right:0;pointer-events:none}
+.companion>.portrait:active,.companion>.portrait:hover{transform:none;background:transparent}
+.companion>.portrait:focus:not(:focus-visible){outline:none}
+.companion>.portrait:focus-visible{outline:2px solid #8466c2;outline-offset:-3px}
+.companion .info{pointer-events:none}
+.companion .store{pointer-events:auto}
+.lemon.sleep:not([data-face=""]) .sleepMark{opacity:0;animation:none}

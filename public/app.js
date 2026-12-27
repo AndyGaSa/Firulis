@@ -46,13 +46,18 @@ async function load(){data=await api('state');if(!data){S=null;return}S=data.sta
 async function save(item,photo){
  const previous=S.pet
  const pet=wallet(S,previous,item)
+ const justEquipped=items[item]?.[0]==='Emociones'&&selectedFaces(pet).includes(item)&&!selectedFaces(previous).includes(item)?item:null
  await api('state',{state:S,rev:data.rev,item,photo})
  S.pet=pet
  data.rev++
  sheet.close()
  if(returnDate!==null){date=returnDate;returnDate=null}
  render()
- if(item)return shop()
+ if(justEquipped){
+  const svg=$('.portrait .lemon')
+  if(svg){applyFace(svg,justEquipped);svg.dataset.nextFace=Date.now()+FACE_INTERVAL}
+ }
+ if(item)return shop(null,null,false,justEquipped)
  celebrate(pet.peak-previous.peak)
 }
 function login(){
