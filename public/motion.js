@@ -554,14 +554,15 @@ const MimoStudio=(()=>{
   for(const {target:svg,contentRect:{width:w,height:h}} of entries){
    if(!w||!h){if(!svg.isConnected)resize.unobserve(svg);continue}
    const safe=svg.querySelector('.puppy,.wave')?249:203
-   const zoom=min(1,176*w/h/safe,260*h/w/165)
-   transform(svg.querySelector('.stageArt'),move(130,88)+scale(zoom)+move(-130,-88))
+   const zoom=min(w*.55/safe,h/166)
+   const sx=zoom*260/w,sy=zoom*176/h
+   transform(svg.querySelector('.stageArt'),move(188,88)+scale(sx,sy)+move(-130,-88))
   }
  })
  function mount(svg,previous){
   if(!svg||rigs.has(svg))return
   if(svg.closest('.portrait,.welcome')&&resize){
-   svg.setAttribute('preserveAspectRatio','xMidYMid slice')
+   svg.setAttribute('preserveAspectRatio','none')
    resize.observe(svg)
   }
   const old=rigs.get(previous)

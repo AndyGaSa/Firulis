@@ -195,3 +195,10 @@ button.naturalState{font-size:12px;color:#584978;line-height:1.3}
  .lemon.withDog .cuddle{opacity:1}
  .lemon.withDog :is(.puppy,.freePaw){opacity:0}
 }
+
+/* Full-bleed landscape with a separate, legible caption. */
+.companion>.portrait .lemon,.welcome .lemon{width:100%;height:100%;mask-image:none}
+.companion .info,.welcome>div{flex:0 1 auto;margin:10px;padding:12px;max-width:45%;background:#fffcf3ed;border-radius:18px;box-shadow:0 2px 8px #55332015;color:#302740}
+.companion[class] .info small,.welcome[class]>div p{color:#514577}
+.companion .info .store{padding:9px 10px;background:#60448d;color:#fff;white-space:nowrap}
+@media(max-width:370px){.companion .info,.welcome>div{padding:8px;margin:6px}.companion .info .store{font-size:12px;padding:8px}}

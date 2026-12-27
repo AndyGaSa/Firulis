@@ -75,7 +75,8 @@ test('Level rewards persist and cannot be farmed by undoing a habit',()=>{
  const first=wallet(state)
  assert.equal(first.peak,3)
  assert.equal(first.coins,31)
- const bought=wallet(state,first,'marlon')
+ assert.throws(()=>wallet(state,first,'marlon'),/Faltan monedas/)
+ const bought=wallet(state,{...first,peak:7},'marlon')
  assert.equal(bought.coins,21)
  assert.equal(bought.wear.Amigos,'marlon')
  const second=wallet(state,bought,'flag')
@@ -176,10 +177,11 @@ test('Shop purchases persist across reload, reject duplicate/stale requests and 
  assert.equal(data.state.pet.freeBackground,'beach')
  assert.equal(data.state.pet.coins,11)
  data.state.pet={peak:900,coins:900,owned:[],wear:{},freeBackground:null}
- assert.equal((await post('/state',{...data,item:'marlon'},cookie)).status,200)
+ assert.equal((await post('/state',{...data,item:'marlon'},cookie)).status,400)
+ assert.equal((await post('/state',{...data,item:'flag'},cookie)).status,200)
  data=await read()
  assert.equal(data.state.pet.coins,1)
- assert.deepEqual(data.state.pet.owned,['beach','marlon'])
+ assert.deepEqual(data.state.pet.owned,['beach','flag'])
  assert.equal(data.state.pet.freeBackground,'beach')
  assert.equal((await post('/state',{...data,item:'night'},cookie)).status,400)
  assert.deepEqual((await read()).state.pet,data.state.pet)
@@ -188,7 +190,7 @@ test('Shop purchases persist across reload, reject duplicate/stale requests and 
  assert.equal(data.state.pet.coins,1)
  assert.equal(data.state.pet.freeBackground,'beach')
  assert.equal(data.state.pet.wear.Fondos,undefined)
- assert.deepEqual(data.state.pet.owned,['beach','marlon'])
+ assert.deepEqual(data.state.pet.owned,['beach','flag'])
 })
 
 test('Version events immediately announce only the public revision',async t=>{

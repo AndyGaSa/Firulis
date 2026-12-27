@@ -1,6 +1,6 @@
 // Shared by Node and the mobile UI. The server always rebuilds the wallet.
 const items={
- marlon:['Amigos','Marlon',10],flag:['Bandera','Argentina',10],
+ marlon:['Amigos','Marlon',50],flag:['Bandera','Argentina',10],
  shades:['Gafas','De sol',10],round:['Gafas','Redondas',5],
  cap:['Gorros','Gorro de lana',10],crown:['Gorros','Corona',15],
  stars:['Gafas','Estrellitas',7], beret:['Gorros','Boina',7],
@@ -78,7 +78,9 @@ function wallet(state,previous,action){
  const wear={...previous?.wear}
  let faces=selectedFaces(previous),freeBackground=previous?.freeBackground||null
  // A previously purchased background remains paid; only the first unowned background is free.
- let coins=STARTER_COINS+(peak-1)*10-owned.reduce((sum,key)=>sum+(key===freeBackground?0:items[key][2]),0)
+ // Older saves predate price tracking. Their Marlon cost ten coins.
+ const marlonPaid=owned.includes('marlon')?(previous.marlonPaid??10):items.marlon[2]
+ let coins=STARTER_COINS+(peak-1)*10-owned.reduce((sum,key)=>sum+(key===freeBackground?0:key==='marlon'?marlonPaid:items[key][2]),0)
  if(action==='auto-background')delete wear.Fondos
  else if(action==='natural-face')faces=[]
  else if(action){
@@ -97,7 +99,7 @@ function wallet(state,previous,action){
  }
  if(faces.length)wear.Emociones=faces[0]
  else delete wear.Emociones
- return {peak,coins,owned,wear,freeBackground,...(faces.length>1?{faces}:{})}
+ return {peak,coins,owned,wear,freeBackground,...(owned.includes('marlon')&&marlonPaid!==10?{marlonPaid}:{}),...(faces.length>1?{faces}:{})}
 }
 if(typeof module!=='undefined')module.exports={wallet,routinePoints,items,itemPrice,STARTER_COINS,levelProgress,selectedFaces,madridHour,dayPhase,careMood}
 
