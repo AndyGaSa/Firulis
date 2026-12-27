@@ -44,7 +44,7 @@ async function save(){
  await api('state',{state:S,rev:data.rev});data.rev++;sheet.close();render();celebrate()
 }
 function login(){
- root.innerHTML=logo+`<div class="login">${hero('<small>TU RUTINA PERSONAL</small><h2>Un día a la vez</h2><small>Tomas, movimiento y cuidados</small>')}<h1>${register?'Crear cuenta':'Bienvenida'}</h1><div id="googleLogin"></div><form id="auth">${field('Usuario','name','','text','autocomplete="username" minlength="2" pattern="[a-zA-Z0-9._\\-]+"')}${field('Contraseña · mínimo 10 caracteres','password','','password','minlength="10" autocomplete="'+(register?'new':'current')+'-password"')}<button class="primary full">${register?'Crear cuenta':'Entrar'}</button>${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form></div>`
+ root.innerHTML=logo+`<div class="login">${hero('<small>TU RUTINA PERSONAL</small><h2>Un día a la vez</h2><small>Tomas, movimiento y cuidados</small>')}<h1>${register?'Crear cuenta':'Bienvenida'}</h1><div id="googleLogin"></div><form id="auth">${field('Usuario','name','','text','autocomplete="username" minlength="2" pattern="[a-zA-Z0-9._\\-]+"')}${field('Contraseña · mínimo 10 caracteres','password','','password','minlength="10" autocomplete="'+(register?'new':'current')+'-password"')}<button class="primary full">${register?'Crear cuenta':'Entrar'}</button>${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form><p style="text-align:center"><a href="/privacy.html">Política de privacidad</a></p></div>`
  showGoogle()
 }
 let googleReady
