@@ -220,3 +220,21 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .lemon .littleFlag{animation:none}
 .scene.flagDemo .lemon .littleFlag{animation:none}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
+/* Small pencil glyphs, generous touch targets; no nested interactive controls. */
+.headerActions{display:flex;align-items:center;gap:0}
+.editPencil{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;padding:8px;background:transparent;color:#66529f;border-radius:14px}
+.editPencil:active,.editPencil:focus-visible{background:#eee9fb}
+.cardActions{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.cardActions .compact{padding:9px 8px}
+.stepsCard{gap:4px;padding-right:8px}
+.stepsMain{display:flex;align-items:center;flex:1;min-width:0;gap:10px;padding:0;text-align:left;background:none}
+.stepsMain small{font-weight:400}
+.stepsMain .line{margin-top:7px}
+.hero .editPencil{background:#ffffff80}
+.hero .editPencil svg{position:static;width:18px;height:18px}
+@media(max-width:370px){.cardActions{gap:0}.cardActions .editPencil{width:44px;flex-basis:44px}.card{gap:5px}.headerActions .editPencil{padding:5px}}
+/* The eyes must blink around their own center, never around the SVG canvas. */
+.lemon .blink{transform-box:fill-box;transform-origin:center}
+.lemon .face{transform-box:fill-box;transform-origin:center}
+
+#updateStatus:not([hidden]){position:fixed;left:50%;bottom:calc(87px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;max-width:90%;width:max-content;background:#eee8fb;color:#49377f;border:1px solid #dcd0f2;border-radius:20px;padding:8px 13px;font-size:12px;box-shadow:0 2px 6px #30254f17;pointer-events:none}

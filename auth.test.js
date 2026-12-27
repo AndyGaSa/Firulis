@@ -18,7 +18,14 @@ test('Public registration, password login and isolated Google accounts',async t=
   assert.equal(response.status,200)
   return response.headers.get('set-cookie').split(';')[0]
  }
- assert.equal((await (await request('/healthz')).json()).ok,true)
+ const health=await (await request('/healthz')).json()
+ assert.equal(health.ok,true)
+ const page=await request('/')
+ assert.ok(page.headers.get('cache-control').includes('no-store'))
+ const html=await page.text()
+ assert.ok(html.includes('name="firulis-revision" content="'+health.revision+'"'))
+ assert.ok(html.includes('/app.js?v='+health.revision))
+ assert.ok(!html.includes('__FIRULIS_REVISION__'))
  const auth={name:'test',password:'abcdef7'}
  assert.equal((await request('/auth',{...auth,password:'abcdef',register:true})).status,400)
  const local=await session('/auth',{...auth,register:true})

@@ -23,6 +23,10 @@ app.use((req,res,next)=>{
  res.set('Cache-Control','no-store').set('Content-Security-Policy',"default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-ancestors 'none'; base-uri 'none'")
  next()
 })
+const revision=process.env.APP_REVISION||'local'
+const pageRevision=/^[\w.-]{1,128}$/.test(revision)?revision:'local'
+const indexHtml=require('node:fs').readFileSync(require('node:path').join(__dirname,'public/index.html'),'utf8').replaceAll('__FIRULIS_REVISION__',pageRevision)
+app.get(['/', '/index.html'],(req,res)=>res.type('html').send(indexHtml))
 app.use(express.static('public'),express.json({limit:'1mb'}))
 app.use('/auth',require('express-rate-limit').rateLimit({windowMs:60000,limit:20}))
 const hash=(p,s)=>crypto.scryptSync(p,s,64)
@@ -41,7 +45,7 @@ app.post('/auth',(req,res)=>{
  }
  startSession(res,name)
 })
-app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:process.env.APP_REVISION||'local'})})
+app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:pageRevision})})
 app.get('/providers',(req,res)=>res.json({google:googleId||null}))
 app.post('/auth/google',async(req,res)=>{
  if(!googleId)return res.sendStatus(404)

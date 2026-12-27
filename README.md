@@ -10,7 +10,7 @@ El registro está abierto. Cada usuario tiene su propia agenda. Elimina la antig
 
 ## iPhone
 
-En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el icono, crea tu cuenta y activa la campana. Comprueba el aviso de prueba. En cada entrada de Rutina selecciona Aviso y verifica la recepción con pantalla bloqueada. Requiere salida HTTPS a Web Push. El servidor comprueba horarios cada 20 segundos y omite tomas ya registradas. Sin recuperación de avisos perdidos. Usa una alarma de respaldo. Firulis no recomienda pautas ni verifica dosis.
+En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el icono, crea tu cuenta y activa la campana. Comprueba el aviso de prueba. En cada entrada de Rutina selecciona Aviso y verifica la recepción con pantalla bloqueada. Requiere salida HTTPS a Web Push. El servidor comprueba horarios cada 20 segundos y omite tomas ya registradas. Sin recuperación de avisos perdidos. Usa una alarma de respaldo. Firulis no recomienda pautas ni verifica dosis. La PWA comprueba la revisión publicada al volver a primer plano y cada 30 segundos mientras está abierta. Si hay una actualización, espera a que se cierre o guarde cualquier formulario y recarga conservando la pantalla seleccionada. No necesita reinstalarse. Las versiones anteriores a esta función requieren una reapertura inicial.
 
 ## Puntos
 
@@ -38,7 +38,7 @@ Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye
 
 ## Firulis 1.0
 
-Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación.
+Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación. El lápiz superior permite editar cualquier registro desde las cuatro pestañas. Los lápices de las tarjetas abren sus editores directamente. La hora real de una toma se puede corregir sin cambiar su pauta ni sus avisos.
 
 El limón crece al alcanzar los niveles 3 y 6. Cada máximo nuevo concede 10 monedas para artículos virtuales. Al perder nivel se entristece y un cuidado de hoy lo anima. El inventario y la etapa alcanzada se conservan. Todas las cuentas, nuevas y antiguas, reciben 11 monedas iniciales adicionales y pueden elegir gratis un fondo que aún no posean. El saldo se reconstruye de forma determinista; el fondo de regalo queda registrado en el inventario y solo se concede una vez. No se modifican las compras anteriores.
 
