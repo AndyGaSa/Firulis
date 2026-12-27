@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s)
 const root=$('#root'),sheet=$('#sheet')
-let prior=0,data,S,tab=0,register=false,busy=false,timer
+let prior=0,data,S,tab=0,register=false,busy=false,timer,actionGeneration=0
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
 let date=today()
@@ -330,6 +330,7 @@ async function submit(form){
 async function run(fn){
  if(busy)return
  busy=true
+ actionGeneration++
  const before=JSON.stringify(S)
  try{if(S)prior=score();await fn()}catch(e){
  if(before)S=data.state=JSON.parse(before)
@@ -349,10 +350,30 @@ document.addEventListener('keydown',e=>{
 })
 document.onsubmit=e=>{e.preventDefault();run(()=>submit(e.target))}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')
-let last=today()
-function refresh(){
- if(last!==today()&&!sheet.open&&!busy){last=date=today();returnDate=null}
- if(S&&!sheet.open&&!document.hidden)run(load)
+let last=today(),refreshingState=false
+// A Shortcut updates the server independently of the web app. Pull the latest
+// state when returning to the app and every few seconds while it is visible.
+// Do not lock clicks or replace a form, and discard responses racing local edits.
+async function refresh(){
+ if(!S||busy||sheet.open||document.hidden||refreshingState||reloading)return
+ refreshingState=true
+ const generation=actionGeneration,previous=data
+ try{
+  const response=await fetch('/state',{cache:'no-store'})
+  if(!response.ok){
+   if(response.status===401&&generation===actionGeneration&&!busy&&!sheet.open&&!document.hidden)run(load)
+   return
+  }
+  const fresh=await response.json()
+  if(generation!==actionGeneration||data!==previous||busy||sheet.open||document.hidden||reloading)return
+  if(fresh.rev<data.rev)return
+  const newDay=last!==today()
+  if(newDay){last=date=today();returnDate=null}
+  const changed=newDay||fresh.rev!==data.rev||fresh.health?.updated!==data.health?.updated||!!fresh.health!==!!data.health||fresh.alerts!==data.alerts||JSON.stringify(fresh.state.pet)!==JSON.stringify(S.pet)
+  if(!changed)return
+  data=fresh;S=fresh.state
+  render()
+ }catch{}finally{refreshingState=false}
 }
 // PWA update: compare the version embedded in the loaded document with the live server.
 // Never destroy an in-progress form, login, tour or save. Nothing sensitive is stored here.
@@ -423,15 +444,15 @@ try{
  sessionStorage.removeItem('firulis-view')
  if(view&&Number.isInteger(view.tab)&&view.tab>=0&&view.tab<=3&&/^\d{4}-\d{2}-\d{2}$/.test(view.date)&&view.date<=today()){tab=view.tab;date=view.date}
 }catch{}
-sheet.addEventListener('close',applyPendingVersion)
-function wakeVersion(){startVersionStream();checkVersion();applyPendingVersion()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVersionStream();else{wakeVersion();refresh()}})
+sheet.addEventListener('close',()=>{applyPendingVersion();refresh()})
+function wakeVersion(){startVersionStream();checkVersion();applyPendingVersion();refresh()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVersionStream();else wakeVersion()})
 window.addEventListener('online',wakeVersion)
 window.addEventListener('offline',stopVersionStream)
 window.addEventListener('pageshow',wakeVersion)
 window.addEventListener('focus',wakeVersion)
 window.addEventListener('pagehide',stopVersionStream)
-setInterval(refresh,60000)
+setInterval(refresh,5000)
 setInterval(checkVersion,5000)
 run(load)
 wakeVersion()

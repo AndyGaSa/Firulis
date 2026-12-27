@@ -101,7 +101,7 @@ app.post('/sync/steps',require('express-rate-limit').rateLimit({windowMs:60000,l
   if(!result.changes)return res.sendStatus(409)
  }
  sql('UPDATE step_links SET updated=? WHERE name=?').run(Date.now(),link.name)
- res.json({ok:true})
+ res.json({ok:true,date,steps})
 })
 app.use((req,res,next)=>{
  req.sid=req.headers.cookie?.match(/(?:^|; )firulis=([\w-]+)/)?.[1]||''
