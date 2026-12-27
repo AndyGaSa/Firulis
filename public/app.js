@@ -277,7 +277,8 @@ async function click(a,id){
  case 'copyHealth':return copyHealth(id)
  case 'hair':return hairForm()
  case 'hairPoint':return selectHairPoint(id)
- case 'account':return modal(esc(data.name),'<p>Firulis 1.0 · Hora de Madrid</p>'+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
+ case 'account':return modal(esc(data.name),'<p>Firulis · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
+ case 'refreshApp':return refreshAppNow()
  case 'logout':await api('logout',{});return location.reload()
  case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Firulis en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
  case 'on':case 'off':return alerts(a==='on')
@@ -356,7 +357,7 @@ function refresh(){
 // PWA update: compare the version embedded in the loaded document with the live server.
 // Never destroy an in-progress form, login, tour or save. Nothing sensitive is stored here.
 const loadedRevision=document.querySelector('meta[name=firulis-revision]')?.content
-let pendingVersion=null,checkingVersion=false,reloading=false
+let pendingVersion=null,checkingVersion=false,reloading=false,versionStream=null
 function applyPendingVersion(){
  if(!pendingVersion||reloading||document.hidden)return
  const status=$('#updateStatus')
@@ -371,37 +372,66 @@ function applyPendingVersion(){
  try{
   const key='firulis-update:'+loadedRevision+':'+pendingVersion
   const lastAttempt=Number(sessionStorage.getItem(key)||0)
-  if(Date.now()-lastAttempt<60000){reloading=false;return}
+  if(Date.now()-lastAttempt<15000){reloading=false;return}
   sessionStorage.setItem(key,String(Date.now()))
   sessionStorage.setItem('firulis-view',JSON.stringify({tab,date}))
  }catch{}
  status.hidden=false
  status.textContent='Actualizando Firulis…'
- location.reload()
+ reloadForRevision(pendingVersion)
+}
+function reloadForRevision(revision){
+ const url=new URL(location.href)
+ url.searchParams.set('_fv',revision)
+ // A new document URL also bypasses stale HTML caches in an installed PWA.
+ location.replace(url.href)
+}
+function refreshAppNow(){
+ try{sessionStorage.setItem('firulis-view',JSON.stringify({tab,date}))}catch{}
+ reloading=true
+ reloadForRevision('manual-'+Date.now())
+}
+function receiveVersion(revision){
+ if(typeof revision!=='string'||!revision||revision===loadedRevision)return
+ pendingVersion=revision
+ applyPendingVersion()
+}
+function stopVersionStream(){versionStream?.close();versionStream=null}
+function startVersionStream(){
+ if(document.hidden||versionStream||!loadedRevision||!('EventSource' in window))return
+ versionStream=new EventSource('/version-events')
+ versionStream.addEventListener('revision',event=>{
+  try{receiveVersion(JSON.parse(event.data).revision)}catch{}
+ })
 }
 async function checkVersion(){
  if(document.hidden||checkingVersion||!loadedRevision||loadedRevision==='local'&&location.protocol!=='https:')return
  checkingVersion=true
  try{
-  const response=await fetch('/healthz',{cache:'no-store'})
+  const response=await fetch('/healthz?_='+Date.now(),{cache:'no-store'})
   if(!response.ok)return
   const health=await response.json()
   if(!health.ok||typeof health.revision!=='string')return
-  pendingVersion=health.revision!==loadedRevision?health.revision:null
-  if(!pendingVersion)$('#updateStatus').hidden=true
-  applyPendingVersion()
+  receiveVersion(health.revision)
  }catch{}finally{checkingVersion=false}
 }
 try{
+ const currentURL=new URL(location.href)
+ const marker=currentURL.searchParams.get('_fv')
+ if(marker&&(marker===loadedRevision||marker.startsWith('manual-'))){currentURL.searchParams.delete('_fv');history.replaceState(null,'',currentURL.href)}
  const view=JSON.parse(sessionStorage.getItem('firulis-view')||'null')
  sessionStorage.removeItem('firulis-view')
  if(view&&Number.isInteger(view.tab)&&view.tab>=0&&view.tab<=3&&/^\d{4}-\d{2}-\d{2}$/.test(view.date)&&view.date<=today()){tab=view.tab;date=view.date}
 }catch{}
 sheet.addEventListener('close',applyPendingVersion)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();checkVersion()}})
-window.addEventListener('online',checkVersion)
-window.addEventListener('pageshow',checkVersion)
+function wakeVersion(){startVersionStream();checkVersion();applyPendingVersion()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVersionStream();else{wakeVersion();refresh()}})
+window.addEventListener('online',wakeVersion)
+window.addEventListener('offline',stopVersionStream)
+window.addEventListener('pageshow',wakeVersion)
+window.addEventListener('focus',wakeVersion)
+window.addEventListener('pagehide',stopVersionStream)
 setInterval(refresh,60000)
-setInterval(checkVersion,30000)
+setInterval(checkVersion,5000)
 run(load)
-checkVersion()
+wakeVersion()

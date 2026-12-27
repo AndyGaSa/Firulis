@@ -46,6 +46,20 @@ app.post('/auth',(req,res)=>{
  startSession(res,name)
 })
 app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:pageRevision})})
+// Lightweight public deployment signal. A restarted container disconnects
+// old streams; reconnecting immediately receives the new revision.
+// Bound connections, and let clients fall back to polling if full.
+let versionClients=0
+app.get('/version-events',(req,res)=>{
+ if(versionClients>=64)return res.sendStatus(503)
+ versionClients++
+ res.set({'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no','Connection':'keep-alive'})
+ res.flushHeaders()
+ res.write('retry: 1000\nevent: revision\ndata: '+JSON.stringify({revision:pageRevision})+'\n\n')
+ const pulse=setInterval(()=>res.write(': heartbeat\n\n'),15000).unref()
+ res.once('close',()=>{clearInterval(pulse);versionClients--})
+})
+
 app.get('/providers',(req,res)=>res.json({google:googleId||null}))
 app.post('/auth/google',async(req,res)=>{
  if(!googleId)return res.sendStatus(404)
