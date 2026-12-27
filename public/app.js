@@ -53,7 +53,7 @@ async function save(item,photo){
 }
 function login(){
  root.innerHTML=`<div class="login">${logo}
- <div class="welcome"><div><h1>${register?'Crear cuenta':'¡Hola!'}</h1><p>Un día a la vez con tu limón.</p></div>${lemon()}</div>
+ <div class="welcome"><div><h1>${register?'Crear cuenta':'¡Hola!'}</h1><p>Un día a la vez con Mimo.</p></div>${lemon()}</div>
  <div id="googleLogin"></div><div class="divider" hidden>o usa tu usuario</div>
  <form id="auth">${field('Usuario','name','','text','autocomplete="username" autocapitalize="none" minlength="2" maxlength="40" pattern="[a-zA-Z0-9._\\-]+"')}
  <label for="pw">Contraseña${register?' · mínimo 7 caracteres':''}</label>
@@ -129,8 +129,8 @@ function render(){
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${1+Math.floor(pts/10)}</small>
  <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
- ${btn('shop','Tienda · <span class="coin">●</span> '+S.pet.coins,'store')}</div>
- ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar al limón</span>','portrait')}</section>
+ ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
+ ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
  <div class="level"><div class="row"><b>✦ Nivel ${1+Math.floor(pts/10)}</b><small>${pts%10} / 10 para subir</small></div>${bar(pts%10/10)}</div>`
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
  html+=section('Mis tomas',btn('add','＋ Añadir'))
@@ -192,6 +192,7 @@ async function click(a,id){
  return}
  case 'pet':return emote($('.portrait .lemon'),'touch')
  case 'shop':return shop()
+ case 'category':return shop(null,id)
  case 'try':return shop(id)
  case 'equip':return save(id)
  case 'register':register=!register;return login()

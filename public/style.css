@@ -57,7 +57,7 @@ input,textarea{font-size:16px}
 .lemon :is(.tongue,.grin,.gasp,.frown,.winkLine,.joyEyes,.rosy,.affection){opacity:0}
 .lemon :is(.face,.mouth,.tongue,.affection,.blink,.leaf,.eyeR){transition:opacity .15s,translate .35s,rotate .35s,scale .25s}
 .lemon .tongue{transform-origin:3px 17px;scale:.06}
-.lemon:is([data-emote=play],[data-emote=wink],[data-emote=delight]) .tongue{opacity:1;scale:1;animation:lick 1.65s ease-in-out infinite}
+.lemon[data-emote=play] .tongue{opacity:1;scale:1;animation:lick 1.65s ease-in-out infinite}
 .lemon:is([data-emote=play],[data-emote=giggle],[data-emote=delight]) .grin{opacity:1}
 .lemon[data-emote=wink] .eyeR,.lemon:is([data-emote=giggle],[data-emote=delight]) .blink{opacity:0}
 .lemon[data-emote=wink] .winkLine,.lemon:is([data-emote=giggle],[data-emote=delight]) :is(.joyEyes,.rosy){opacity:1}
@@ -77,3 +77,68 @@ input,textarea{font-size:16px}
 @keyframes sprout{50%{rotate:8deg}}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
 .careHint{margin:12px 3px 0;color:#685284}
+.lemon .rosy{opacity:.55}
+.lemon:is(.sad,.low) .rosy{opacity:0}
+.boutique .scene{max-width:260px;margin:10px auto}
+.boutique .shopTip{text-align:center;font-size:13px;margin:10px 0}
+.categories{display:flex;padding:4px;background:#f4f1fb;border-radius:20px;margin:14px 0}
+.categories button{padding:9px 3px;flex:1;background:transparent;font-size:14px;color:#625775}
+.categories button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #32254c18;color:#543b99}
+.boutique .goods{margin-bottom:14px;gap:10px}
+.boutique .goods button{position:relative;background:#faf8ff;border:2px solid #f1ecfa;border-radius:20px;padding:7px 5px 10px}
+.boutique .goods button.selected{border-color:#927ad7;background:#f1edff}
+.boutique .sample{margin:0 auto 8px;max-width:100%}
+.boutique .goods small{display:block;color:#85521a;font-weight:600;margin-top:3px}
+.owned{position:absolute;top:10px;right:9px;background:#fff;color:#2e6e5d;padding:4px 7px;border-radius:14px;font-size:11px}
+@media(max-width:370px){.categories button{font-size:12px}.boutique .scene{max-width:195px}}
+/* Mimo. All pivots are local to the corresponding joint in the SVG. */
+.companion,.welcome{background:#fff5e7}
+.companion:is(.alcala,.bcn,.rio,.tigre){background:#fff5e7}
+.portrait .lemon,.welcome .lemon{mask-image:linear-gradient(90deg,transparent 0,#000 23%)}
+.portrait .lemon{top:0;height:100%}
+.coinArt{display:inline-block;vertical-align:middle;flex-shrink:0}
+.goods .coinArt{width:16px;height:16px}
+.store,.cash{display:inline-flex;align-items:center;gap:4px}
+.store{background:#644d94}
+.lemon .tongue,.lemon .sprout,.lemon .handLeft,.lemon .handRight,.lemon .toe,.lemon .watch,.lemon .dogTurn,.lemon .dogHead{transform-origin:0 0}
+.lemon .sprout{animation:rustle 4s ease-in-out infinite}
+.lemon .bob{transform-origin:0 40px;animation:softBreath 3.6s ease-in-out infinite}
+.lemon.cheer .bob{animation:hop .85s ease-in-out 2,softBreath 3.6s 1.7s ease-in-out infinite}
+.lemon .handRight{animation:pawHello 5s ease-in-out infinite}
+.lemon[data-emote=delight] .handLeft{animation:pawHello .6s 3}
+.lemon:is([data-emote=giggle],[data-emote=delight]) .toe{animation:tippy .36s ease-in-out alternate 5}
+.lemon .puppy{animation:stroll 18s linear infinite}
+.lemon .dogTurn{animation:turnDog 18s steps(1,end) infinite}
+.lemon .haunch{transform-origin:-3px 14px;animation:sitDown 18s ease-in-out infinite}
+.lemon .dogHead{animation:tiltHead 18s ease-in-out infinite}
+.lemon .paw{animation:trot .42s ease-in-out infinite alternate}
+.lemon .stride1{animation-delay:-.42s}
+.lemon.withDog .watch{animation:follow 18s linear infinite}
+@keyframes softBreath{50%{transform:scale(1.012,.975)}}
+@keyframes rustle{50%{transform:rotate(6deg)}}
+@keyframes pawHello{0%,62%,100%{transform:rotate(0)}70%,86%{transform:rotate(-8deg)}78%,94%{transform:rotate(6deg)}}
+@keyframes tippy{to{transform:translateY(-3px) rotate(8deg)}}
+@keyframes stroll{
+ 0%,13%{transform:translateX(10px)}
+ 35%,47%{transform:translateX(-158px)}
+ 57%,64%{transform:translateX(-252px)}
+ 78%,84%{transform:translateX(-159px)}
+ 100%{transform:translateX(10px)}
+}
+@keyframes turnDog{0%,100%{transform:scaleX(1)}60%{transform:scaleX(-1)}}
+@keyframes sitDown{0%,10%,37%,46%,80%,83%{transform:scale(.78,.89) rotate(14deg)}13%,35%,48%,78%,85%,99%{transform:none}}
+@keyframes tiltHead{0%,10%,37%,46%,80%,83%{transform:rotate(-12deg) translateY(-2px)}13%,35%,48%,78%,85%,99%{transform:none}}
+@keyframes trot{to{translate:0 -1.7px}}
+@keyframes follow{0%,13%,100%{transform:translate(6px,-1px) rotate(-4deg)}35%,57%,73%,84%{transform:translate(-6px,1px) rotate(4deg)}64%,69%{transform:none}}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
+.lemon .sleepEyes,.lemon[data-emote=sleepy] .blink{opacity:0}
+.lemon[data-emote=sleepy] .sleepEyes{opacity:1}
+.lemon[data-emote=sleepy] .face{translate:0 2px}
+.lemon .affection{transform-origin:0 0;translate:58px -32px;scale:.7;transform:none}
+.lemon .puppy .paw{animation:trotSteps 18s linear infinite}
+.lemon .puppy .stride1{animation-direction:normal;--lift:2px}
+@keyframes trotSteps{
+ 0%,13%,35%,48%,57%,64%,78%,84%,100%{translate:0 0}
+ 14%,18%,22%,26%,30%,34%,49%,53%,56%,65%,69%,73%,77%,85%,89%,93%,97%{translate:0 var(--lift,-2px)}
+ 16%,20%,24%,28%,32%,51%,55%,67%,71%,75%,87%,91%,95%,99%{translate:0 0}
+}
