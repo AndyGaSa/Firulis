@@ -229,7 +229,7 @@ const MimoStudio=(()=>{
    <g class="dream" opacity="0">${bubble}</g>`)
   svg.querySelector('.bob').insertAdjacentHTML('beforeend',`<g class="breath" opacity="0" color="#fffbec">${puff}</g>`)
   svg.querySelector('.stageArt').insertAdjacentHTML('beforeend',`${flutter}<g class="accents">${group(9,glint)}</g><g class="dustCloud" color="#dcb283">${group(6,puff)}</g>`)
-  svg.querySelector('.landscape').insertAdjacentHTML('beforeend','<g class="weather"></g>')
+  svg.querySelector('.mimoBackdrop').insertAdjacentHTML('afterend','<g class="weather"></g>')
  }
  function atmosphere(r,t){
   const bg=r.svg.dataset.background
@@ -553,19 +553,15 @@ const MimoStudio=(()=>{
  const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>{
   for(const {target:svg,contentRect:{width:w,height:h}} of entries){
    if(!w||!h){if(!svg.isConnected)resize.unobserve(svg);continue}
-   // Use real CSS pixels for the camera. Crop the scenery uniformly,
-   // keeping a little extra sky on wide cards and the actors independent.
-   const cover=max(w/260,h/176)
-   attr(svg,'viewBox','0 0 '+w+' '+h)
-   transform(svg.querySelector('.landscape'),move((w-260*cover)/2,(h-176*cover)*.37)+scale(cover))
    const safe=svg.querySelector('.puppy,.wave')?249:203
-   const zoom=min(w*.55/safe,h/166)
-   transform(svg.querySelector('.stageArt'),move(w*.723,h*.52)+scale(zoom)+move(-130,-88))
+   const zoom=min(1,176*w/h/safe,260*h/w/165)
+   transform(svg.querySelector('.stageArt'),move(130,88)+scale(zoom)+move(-130,-88))
   }
  })
  function mount(svg,previous){
   if(!svg||rigs.has(svg))return
   if(svg.closest('.portrait,.welcome')&&resize){
+   svg.setAttribute('preserveAspectRatio','xMidYMid slice')
    resize.observe(svg)
   }
   const old=rigs.get(previous)

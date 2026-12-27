@@ -330,7 +330,7 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  <radialGradient id="${id}blush"><stop stop-color="#ff8769" stop-opacity=".94"/><stop offset=".51" stop-color="#f88c65" stop-opacity=".66"/><stop offset="1" stop-color="#f79160" stop-opacity="0"/></radialGradient>
  <pattern id="${id}grain" width="72" height="72" patternUnits="userSpaceOnUse"><image width="72" height="72" href="/paper.png"/></pattern>
  </defs>
- <g class="landscape"><g class="mimoBackdrop">${backdrop(background)}</g></g>
+ <g class="mimoBackdrop">${backdrop(background)}</g>
  <g class="stageArt">
  <ellipse class="ground" cx="130" cy="155" rx="${scale*63}" ry="7" fill="#925450" opacity=".26"/>
  ${has('marlon')?marlon():''}
