@@ -49,10 +49,36 @@ function accessories(has){
  <path d="M-24-38Q-23-54-12-64M-5-40Q-4-59-1-63M14-39Q16-51 9-60" stroke="#ffcdba" fill="none"/>
  <path d="M-48-36Q0-56 46-33L45-22Q0-40-48-24Z" fill="#ffbead"/><circle cx="-23" cy="-63" r="11" fill="#ffd7c7"/></g>`:has('crown')?`<g fill="#ffce56"><path d="M-25-34L-30-59L-13-49L0-69L13-49L30-59L25-34Q0-39-25-34Z"/><path d="M0-57L6-49L0-42L-6-49Z" fill="#ff9690"/>${[-30,0,30].map(x=>`<circle cx="${x}" cy="${x?-59:-69}" r="4"/>`).join('')}</g>`:''}`
 }
-function argentina(){
- return `<g transform="translate(32 28) rotate(8)"><path d="M0 4V-84" stroke="#926043" stroke-width="5"/><circle cy="-85" r="3" fill="#ebaf56"/>
- <g class="wave"><path d="M2-81C27-92 43-68 67-80V-38C43-26 27-50 2-39Z" fill="#91c5eb" stroke="#7186a4" stroke-width="1.4"/>
- <path d="M2-67C27-78 43-54 67-66V-52C43-40 27-64 2-53Z" fill="white" stroke="none"/><circle cx="34" cy="-60" r="5" fill="#ffbc46" stroke="#d39738" stroke-width="2" stroke-dasharray="1 1"/></g></g>`
+function argentina(id){
+ return `<g transform="translate(30 25) rotate(15)"><g class="littleFlag">
+ <path d="M0 5V-68" stroke="#99643b" stroke-width="3"/><circle cy="-69" r="2.4" fill="#e1ae65" stroke-width="1.2"/>
+ <g class="wave" stroke-width="1.1">
+ <path d="M1-66C18-73 29-59 46-65L46-36C29-30 18-44 1-37Z" fill="#acd1e5" stroke="#8797a0"/>
+ <path d="M1-56C18-63 29-49 46-55V-46C29-40 18-54 1-47Z" fill="#fff9ec" stroke="none"/>
+ <circle cx="23" cy="-51" r="3.1" fill="#f3bd56" stroke="#d39641" stroke-width="1.6" stroke-dasharray=".9 1"/>
+ <path d="M1-66C18-73 29-59 46-65V-36C29-30 18-44 1-37Z" fill="url(#${id}grain)" opacity=".12" stroke="none"/></g></g></g>`
+}
+
+// The seated pose is drawn in Mimo's local coordinates, in front of his feet.
+function cuddle(){
+ return `<g class="cuddle">
+ <g transform="translate(43 28)" stroke="#995c34" stroke-width="2.1" fill="#fff0d6">
+ <path class="wagTip" d="M15 16Q32 17 34 4C45 5 38 25 14 21Z" fill="#e4a468"/>
+ <path d="M-15-6Q-25 16-14 21Q10 26 22 21Q27 8 11-2Z"/>
+ <path d="M9 2Q21 2 22 15Q11 19 9 2" fill="#e6a668" stroke="none"/>
+ <ellipse cx="-15" cy="21" rx="8" ry="4"/><ellipse cx="-1" cy="21" rx="7" ry="4"/><ellipse cx="16" cy="21" rx="8" ry="4"/>
+ <path d="M-6 10v7m12-7v8" fill="none" stroke-width="1.5"/>
+ <path d="M-16 0Q-5 5 10 0" fill="none" stroke="#c65543" stroke-width="5"/><circle cx="-6" cy="5" r="3.5" fill="#ffcd5b"/>
+ <g class="nuzzle">
+ <path d="M-24-11C-27-36 13-38 15-15Q18 3-6 1Q-24 0-24-11Z"/>
+ <path fill="#d9975d" d="M-18-27Q-29-27-33-14C-36-5-26-3-21-10Q-13-19-13-27ZM0-28Q11-35 22-18Q27-8 17-8Q8-8 0-28Z"/>
+ <path d="M-19-13q3-5 7 0m8 0q3-5 7 0" stroke="#653522" fill="none"/>
+ <ellipse cx="-8" cy="-10" rx="3" ry="2" fill="#653522" stroke="none"/>
+ <path d="M-13-7Q-10-4-8-8Q-6-4-3-7" fill="none" stroke-width="1.3"/>
+ </g></g>
+ <path class="hugPaw" d="M54 23Q68 17 70 28Q73 39 55 42Q46 41 50 34Q57 32 54 23" fill="#ffdc68"/>
+ <g transform="translate(55 -33)"><path class="hugHeart" d="${heartPath}" fill="#f79791" stroke="#dd7566" stroke-width="1.5"/></g>
+ </g>`
 }
 function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  const has=key=>Object.values(wear).includes(key)
@@ -94,11 +120,14 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  ${accessories(key=>['cap','crown'].includes(key)&&has(key))}
  <path d="${body}" fill="url(#${id}grain)" opacity=".095" stroke="none" style="pointer-events:none"/>
  <g transform="translate(-23 21)"><path class="handLeft" d="M0 0Q11-13 18-3Q24 5 13 19" fill="none"/></g>
- ${has('flag')?argentina():''}
+ <g class="freePaw">
+ ${has('flag')?argentina(id):''}
  ${adult&&!has('flag')?'<g transform="translate(51 1)"><path class="handRight" d="M-5-6Q5-29 17-17Q32-4 5 14" fill="#ffdb6d"/></g>':`<g transform="translate(23 21)"><path class="handRight" d="${has('flag')?'M-8 13Q-18 3-12-4Q-4-12 6 1Q14 13-8 13':'M0 0Q-11-13-18-3Q-24 5-13 19'}" fill="${has('flag')?'#ffde72':'none'}"/></g>`}
+ </g>
  <path class="affection" d="${heartPath}" transform="translate(60 -32) scale(.7)" fill="#f4968a" stroke="#db7068"/>
  </g>
  ${foot(-11)}${foot(11)}
+ ${has('marlon')?cuddle():''}
  </g></g></svg>`
 }
 let category='Accesorios'
@@ -109,11 +138,12 @@ function shop(preview,section){
  const pet=S.pet
  const chosen=preview&&items[preview],slot=chosen?.[0]
  const look=chosen?{...pet,wear:{...pet.wear,[slot]:preview}}:pet
+ // Preview the flag immediately, even during Marlon's greeting.
  const equipped=pet.wear[slot]===preview,owned=pet.owned.includes(preview)
  const action=owned?(equipped?'Quitar':'Equipar'):'Comprar · '+chosen?.[2]+' monedas'
  modal('Tienda de Mimo',`<div class="boutique">
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">${coin()} ${pet.coins} monedas</b></div>
- <div class="scene">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()))}</div>
+ <div class="scene ${preview==='flag'?'flagPreview':''}">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()))}</div>
  ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${!owned&&pet.coins<chosen[2]?'<small>Faltan '+(chosen[2]-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
  <div class="goods">${Object.entries(items).filter(([,v])=>groupOf(v[0])===category).map(([id,[group,title,price]])=>

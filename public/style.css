@@ -113,7 +113,6 @@ input,textarea{font-size:16px}
 .lemon .dogHead{animation:tiltHead 18s ease-in-out infinite}
 .lemon .paw{animation:trot .42s ease-in-out infinite alternate}
 .lemon .stride1{animation-delay:-.42s}
-.lemon.withDog .watch{animation:follow 18s linear infinite}
 @keyframes softBreath{50%{transform:scale(1.012,.975)}}
 @keyframes rustle{50%{transform:rotate(6deg)}}
 @keyframes pawHello{0%,62%,100%{transform:rotate(0)}70%,86%{transform:rotate(-8deg)}78%,94%{transform:rotate(6deg)}}
@@ -129,7 +128,6 @@ input,textarea{font-size:16px}
 @keyframes sitDown{0%,10%,37%,46%,80%,83%{transform:scale(.78,.89) rotate(14deg)}13%,35%,48%,78%,85%,99%{transform:none}}
 @keyframes tiltHead{0%,10%,37%,46%,80%,83%{transform:rotate(-12deg) translateY(-2px)}13%,35%,48%,78%,85%,99%{transform:none}}
 @keyframes trot{to{translate:0 -1.7px}}
-@keyframes follow{0%,13%,100%{transform:translate(6px,-1px) rotate(-4deg)}35%,57%,73%,84%{transform:translate(-6px,1px) rotate(4deg)}64%,69%{transform:none}}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
 .lemon .sleepEyes,.lemon[data-emote=sleepy] .blink{opacity:0}
 .lemon[data-emote=sleepy] .sleepEyes{opacity:1}
@@ -141,4 +139,39 @@ input,textarea{font-size:16px}
  0%,13%,35%,48%,57%,64%,78%,84%,100%{translate:0 0}
  14%,18%,22%,26%,30%,34%,49%,53%,56%,65%,69%,73%,77%,85%,89%,93%,97%{translate:0 var(--lift,-2px)}
  16%,20%,24%,28%,32%,51%,55%,67%,71%,75%,87%,91%,95%,99%{translate:0 0}
+}
+/* Marlon's greeting and walk share the same 18s timeline. */
+.lemon .littleFlag{transform-origin:0 0;animation:flagRest 9s ease-in-out infinite}
+.lemon .wave{transform-origin:1px -51px;animation:softWave 2.6s ease-in-out infinite alternate}
+@keyframes softWave{from{transform:skewY(-3deg)}to{transform:skewY(4deg) scaleX(.94)}}
+@keyframes flagRest{0%,100%,30%{transform:rotate(-4deg)}55%,76%{transform:rotate(11deg) translateY(3px)}}
+.lemon .cuddle{opacity:0;transform-origin:43px 48px;animation:lapTime 18s ease-in-out infinite}
+.lemon.withDog .freePaw{animation:makeRoom 18s ease-in-out infinite;transform-origin:28px 25px}
+.lemon.withDog .puppy{animation:stroll 18s linear infinite,walkVisible 18s ease-in-out infinite}
+.lemon .nuzzle{transform-origin:-6px 0;animation:nuzzle 2.2s ease-in-out infinite}
+.lemon .wagTip{transform-origin:17px 18px;animation:wag .44s ease-in-out infinite alternate}
+.lemon .hugHeart{animation:heartBeat 1.4s ease-in-out infinite}
+.lemon .hugPaw{transform-origin:62px 25px;animation:pat 1.7s ease-in-out infinite}
+@keyframes lapTime{0%,15%,100%{opacity:1;transform:none}19%,94%{opacity:0;transform:translate(31px,0) scale(.9)}}
+@keyframes walkVisible{0%,16%,97%,100%{opacity:0}19%,94%{opacity:1}}
+@keyframes makeRoom{0%,17%,96%,100%{opacity:0;transform:scale(.7) rotate(25deg)}21%,92%{opacity:1;transform:none}}
+@keyframes nuzzle{0%,100%{transform:rotate(-6deg)}50%{transform:translate(-3px,1px) rotate(-17deg)}}
+@keyframes heartBeat{50%{transform:translateY(-3px) scale(.82)}}
+@keyframes pat{50%{transform:rotate(8deg)}}
+.flagPreview .lemon.withDog .cuddle{display:none}
+.flagPreview .lemon.withDog .freePaw{animation:none}.flagPreview .lemon.withDog .puppy{animation:stroll 18s linear infinite}
+.sample .lemon .cuddle{opacity:1}
+.sample .lemon.withDog :is(.puppy,.freePaw){opacity:0}
+@media(prefers-reduced-motion:reduce){
+ .lemon.withDog .cuddle{opacity:1}
+ .lemon.withDog :is(.puppy,.freePaw){opacity:0}
+ .flagPreview .lemon.withDog :is(.puppy,.freePaw){opacity:1}
+}
+.lemon.withDog .watch{animation:dogGaze 18s linear infinite}
+@keyframes dogGaze{
+ 0%,15%,100%{transform:translate(-3px,-6px) rotate(5deg)}
+ 19%{transform:translate(6px,-1px)}
+ 35%,57%,73%,84%{transform:translate(-6px,1px) rotate(4deg)}
+ 64%,69%{transform:none}
+ 94%{transform:translate(6px,-1px)}
 }
