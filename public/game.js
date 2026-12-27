@@ -4,6 +4,8 @@ const items={
  shades:['Gafas','De sol',10],round:['Gafas','Redondas',5],
  cap:['Gorros','Gorro de lana',10],crown:['Gorros','Corona',15],
  beach:['Fondos','Costa',10],night:['Fondos','Noche estrellada',10],
+ alcala:['Fondos','Alcalá de Henares',5],bcn:['Fondos','Barcelona',5],
+ rio:['Fondos','Brasil · Río',5],tigre:['Fondos','Tigre · Argentina',5],
  love:['Emociones','Enamorado',5],happy:['Emociones','Risa',5]
 }
 function routinePoints(state,now=new Date()){

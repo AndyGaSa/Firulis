@@ -47,3 +47,10 @@ input,textarea{font-size:16px}
 .stepsCard{width:100%;text-align:left}.stepsCard small{font-weight:400}.stepsCard .plain{font-size:14px}
 #preview,.hairPhoto{width:100%;max-height:360px;object-fit:contain;background:#f0ecfc;border-radius:20px;margin-bottom:12px}
 #firstGoals input,#goals input{background:#f3f0fc}
+.sample{display:block;max-width:132px;margin:6px auto;overflow:hidden;border-radius:12px}
+.sample .lemon *{animation:none!important}
+.goods button{font-size:14px}.goods small{font-weight:500}
+.companion.alcala{background:#ffdfc7}.companion.bcn{background:#b5e3fa}.companion.rio{background:#a6e9ff}.companion.tigre{background:#ffdfab}
+.lemon .glove{animation:hello 3.8s ease-in-out infinite}
+@keyframes hello{0%,55%,100%{rotate:0deg}65%,85%{rotate:6deg}75%,95%{rotate:-2deg}}
+@media(prefers-reduced-motion:reduce){.lemon .glove{animation:none}}
