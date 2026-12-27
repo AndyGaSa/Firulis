@@ -88,7 +88,7 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  const eye=x=>`<g transform="translate(${x} -3)">${sad?'<path d="M-5-7Q-1-6 3-10" fill="none" stroke="#71432b"/><circle cy="2" r="3.3"/>':has('love')?`<path d="${heartPath}" transform="scale(.56)" fill="#d86a61"/>`:has('happy')?'<path d="M-5 0Q0-8 5 0" fill="none" stroke="#69391f" stroke-width="3"/>':'<circle r="3.35"/>'}</g>`
  const body='M-74 2C-74-7-65-7-60-15C-33-57 33-57 60-15C65-7 74-7 74 2Q74 11 63 15C43 59-43 59-63 15Q-74 11-74 2Z'
  const foot=x=>`<g transform="translate(${x} 45)"><ellipse class="toe" rx="9" ry="7" fill="#ffe1aa"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2"/></g>`
- return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${feeling} ${has('marlon')?'withDog':''}" data-emote="${sad?'sigh':'calm'}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
+ return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${sad?'sigh':'calm'}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
  <defs>
  <radialGradient id="${id}skin" cx=".4" cy=".35" r=".7"><stop stop-color="#ffed95"/><stop offset=".76" stop-color="#ffdc64"/><stop offset="1" stop-color="#f8c350"/></radialGradient>
  <radialGradient id="${id}blush"><stop stop-color="#f48c58" stop-opacity=".85"/><stop offset="1" stop-color="#f48c58" stop-opacity="0"/></radialGradient>
@@ -98,7 +98,7 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  <ellipse cx="130" cy="155" rx="${scale*63}" ry="7" fill="#ae7281" opacity=".23"/>
  ${has('marlon')?marlon():''}
  <g transform="translate(${has('flag')?116:130} 154) scale(${scale})" stroke="#a46330" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
- <g transform="translate(0 -45)">
+ <g transform="translate(0 -45)"><g class="lively">
  <g class="bob">
  <path fill="url(#${id}skin)" d="${body}"/>
  <path d="M-44-22Q-40-26-34-28" stroke="#fff9db" stroke-width="5"/><circle cx="-50" cy="-16" r="1.8" fill="#fff9db" stroke="none"/>
@@ -126,12 +126,13 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  </g>
  <path class="affection" d="${heartPath}" transform="translate(60 -32) scale(.7)" fill="#f4968a" stroke="#db7068"/>
  </g>
- ${foot(-11)}${foot(11)}
+ <g class="feet">${foot(-11)}${foot(11)}</g>
  ${has('marlon')?cuddle():''}
- </g></g></svg>`
+ </g></g></g></svg>`
 }
 let category='Accesorios'
-function shop(preview,section){
+function shop(preview,section,replay=false){
+ const demo=preview==='marlon'||preview==='flag'
  if(section)category=section
  const categories=['Fondos','Accesorios','Caras']
  const groupOf=slot=>slot==='Fondos'?'Fondos':slot==='Emociones'?'Caras':'Accesorios'
@@ -143,13 +144,20 @@ function shop(preview,section){
  const action=owned?(equipped?'Quitar':'Equipar'):'Comprar · '+chosen?.[2]+' monedas'
  modal('Tienda de Mimo',`<div class="boutique">
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">${coin()} ${pet.coins} monedas</b></div>
- <div class="scene ${preview==='flag'?'flagPreview':''}">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()))}</div>
+ <div class="scene ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()))}</div>
+ ${demo?btn('replay:'+preview,'↻ Repetir animación','plain replay'):''}
  ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${!owned&&pet.coins<chosen[2]?'<small>Faltan '+(chosen[2]-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
  <div class="goods">${Object.entries(items).filter(([,v])=>groupOf(v[0])===category).map(([id,[group,title,price]])=>
  btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>${coin()} ${price} monedas</small>${pet.wear[group]===id?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div>
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
+ if(demo){
+  const svg=sheet.querySelector('.scene .lemon')
+  svg.dataset.emote=preview==='marlon'?'giggle':'wink'
+  svg.dataset.until=Date.now()+1050
+  if(replay&&matchMedia('(prefers-reduced-motion: reduce)').matches)playOnce(svg,preview)
+ }
 }
 
 // Idle gestures are local only. They never change the user's points or inventory.
@@ -157,7 +165,7 @@ function emote(svg,reason){
  if(!svg)return
  const down=svg.matches('.sad,.low')
  const choices=reason==='reward'?['delight']:reason==='touch'?['delight','kiss','wink','giggle','play']:
-  down?['sigh','sniff']:['calm','wink','giggle','look','surprise','sleepy']
+  down?['sigh','sniff']:['calm','wink','giggle','look','surprise','sleepy','delight']
  const pool=choices.filter(x=>x!==svg.dataset.emote)
  svg.dataset.emote=pool[Math.floor(Math.random()*pool.length)]||choices[0]
  if(svg.dataset.emote==='play')setTimeout(()=>{
@@ -166,25 +174,25 @@ function emote(svg,reason){
  if(reason){
   svg.dataset.until=Date.now()+2200
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   svg.querySelector('.bob').animate([{transform:'translateY(0)'},{transform:'translateY(-8px) rotate(4deg)'},{transform:'translateY(0)'}],{duration:480,easing:'ease-out'})
+   svg.querySelector('.lively').animate([{transform:'translateY(0)'},{transform:'translateY(-8px) rotate(4deg)'},{transform:'translateY(0)'}],{duration:480,easing:'ease-out'})
   }
  }
 }
 function idle(){
  if(!document.hidden){
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+
   document.querySelectorAll('.portrait .lemon,.welcome .lemon,dialog[open] .scene .lemon').forEach(svg=>{
    if(+svg.dataset.until>Date.now())return
-   if(reduced&&!svg.dataset.until)return
+
    if(svg.dataset.until){
     delete svg.dataset.until
     svg.dataset.emote=svg.matches('.sad,.low')?'sigh':'calm'
    }else emote(svg)
   })
  }
- setTimeout(idle,2100+Math.random()*1800)
+ setTimeout(idle,1600+Math.random()*950)
 }
-if(typeof document!=='undefined')setTimeout(idle,3000)
+if(typeof document!=='undefined')setTimeout(idle,1400)
 
 function grime(level){
  const patches=[[-48,-9,1],[49,12,.85],[8,-30,1.15],[-25,12,.6],[31,-11,.7],[-13,-28,.5]]
@@ -192,4 +200,16 @@ function grime(level){
  patches.slice(0,level*2).map(([x,y,size],i)=>`<g transform="translate(${x} ${y}) rotate(${i*57}) scale(${size})">
  <path d="M-7 1Q-9-5-4-5Q-1-10 3-5Q10-6 7 0Q10 5 4 5Q2 9-2 5Q-8 7-7 1Z"/>
  <circle cx="7" cy="-9" r="2"/><circle cx="-5" cy="9" r="1.6"/></g>`).join('')+'</g>'
+}
+
+// A user-requested replay runs only once when system motion is reduced.
+function playOnce(svg,preview){
+ const play=(selector,frames,ms)=>svg.querySelector(selector)?.animate(frames,{duration:ms,easing:'ease-in-out'})
+ if(preview==='flag'){
+  play('.littleFlag',[0,-15,6,-12,4,0].map(x=>({transform:'rotate('+x+'deg)'})),2700)
+ }else{
+  play('.cuddle',[{opacity:1},{opacity:0,offset:.24},{opacity:0,offset:.83},{opacity:1}],5400)
+  play('.puppy',[{opacity:0},{opacity:1,transform:'translateX(10px)',offset:.24},{opacity:1,transform:'translateX(-158px)'},{opacity:1,transform:'translateX(10px)',offset:.83},{opacity:0}],5400)
+  play('.nuzzle',[{transform:'rotate(0)'},{transform:'rotate(-16deg)'},{transform:'rotate(0)'}],1200)
+ }
 }

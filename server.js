@@ -63,17 +63,50 @@ function startSession(res,name){
  sql('INSERT INTO sessions VALUES(?,?,?,NULL)').run(id,name,Date.now()+maxAge)
  res.cookie('firulis',id,{httpOnly:true,secure:true,sameSite:'strict',maxAge}).sendStatus(200)
 }
+db.exec('CREATE TABLE IF NOT EXISTS step_links(name TEXT PRIMARY KEY,digest TEXT UNIQUE NOT NULL,updated INTEGER)')
+const digest=key=>crypto.createHash('sha256').update(key).digest('hex')
+// Shortcuts has no session cookie. This endpoint accepts only a scoped write key.
+app.post('/sync/steps',require('express-rate-limit').rateLimit({windowMs:60000,limit:60}),(req,res)=>{
+ const token=req.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1]
+ const link=token&&sql('SELECT name,state,rev FROM step_links JOIN users USING(name) WHERE digest=?').get(digest(token))
+ if(!link)return res.sendStatus(401)
+ const date=new Date().toLocaleDateString('sv-SE')
+ const steps=req.body?.steps
+ if(!Number.isSafeInteger(steps)||steps<0||steps>200000||req.body.date!==date)return res.sendStatus(400)
+ const state=JSON.parse(link.state)
+ const day=state.days[date]??={}
+ if(day.steps!==steps||!day.fromHealth){
+  day.steps=steps
+  day.fromHealth=true
+  state.pet=wallet(state,state.pet)
+  const result=sql('UPDATE users SET state=?,rev=rev+1 WHERE name=? AND rev=?').run(JSON.stringify(state),link.name,link.rev)
+  if(!result.changes)return res.sendStatus(409)
+ }
+ sql('UPDATE step_links SET updated=? WHERE name=?').run(Date.now(),link.name)
+ res.json({ok:true})
+})
 app.use((req,res,next)=>{
  req.sid=req.headers.cookie?.match(/(?:^|; )firulis=([\w-]+)/)?.[1]||''
  req.user=sql('SELECT * FROM sessions JOIN users USING(name) WHERE id=? AND expires>?').get(req.sid,Date.now())
  if(!req.user)return res.sendStatus(401)
  next()
 })
+app.post('/steps/link',(req,res)=>{
+ if(!req.is('application/json'))return res.sendStatus(415)
+ if(req.body?.action==='disconnect'){
+  sql('DELETE FROM step_links WHERE name=?').run(req.user.name)
+  return res.json({linked:false})
+ }
+ if(req.body?.action!=='connect')return res.sendStatus(400)
+ const key=crypto.randomBytes(32).toString('base64url')
+ sql('INSERT OR REPLACE INTO step_links(name,digest) VALUES(?,?)').run(req.user.name,digest(key))
+ res.json({linked:true,key})
+})
 app.get('/state',(req,res)=>{
  const {state,name,rev,sub}=req.user
  const parsed=JSON.parse(state)
  parsed.pet=wallet(parsed,parsed.pet)
- res.json({state:parsed,name:name.startsWith("google:")?"Cuenta de Google":name,rev,publicKey,alerts:!!sub})
+ res.json({health:sql('SELECT updated FROM step_links WHERE name=?').get(name)||null,state:parsed,name:name.startsWith("google:")?"Cuenta de Google":name,rev,publicKey,alerts:!!sub})
 })
 app.post('/logout',(req,res)=>{
  sql('DELETE FROM sessions WHERE id=?').run(req.sid)

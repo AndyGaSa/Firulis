@@ -175,3 +175,28 @@ input,textarea{font-size:16px}
  64%,69%{transform:none}
  94%{transform:translate(6px,-1px)}
 }
+/* Move the entire baby around the contact point of its feet. */
+.lemon .lively{transform-origin:0 45px}
+.lemon.baby .lively{animation:babyBounce 4.2s ease-in-out infinite}
+.lemon.baby:is(.low,.sad) .lively{animation:sway 4.2s ease-in-out infinite}
+.lemon.baby .handLeft{animation:littleHands 2.4s ease-in-out infinite}
+.lemon.baby .feet .toe{animation:toeTap 2.4s ease-in-out infinite}
+.lemon.baby .feet g+g .toe{animation-delay:-1.2s}
+.lemon.baby .sprout{animation:rustle 1.65s ease-in-out infinite}
+@keyframes babyBounce{
+ 0%,100%{transform:rotate(-3deg)}
+ 22%{transform:rotate(4deg) translateY(-4px)}
+ 39%,60%{transform:scale(1.05,.94)}
+ 49%{transform:translateY(-13px) rotate(-4deg)}
+ 74%{transform:translateY(-3px) rotate(3deg)}
+}
+@keyframes sway{50%{transform:rotate(-6deg) translateY(2px)}}
+@keyframes littleHands{40%,60%{transform:rotate(-18deg)}}
+@keyframes toeTap{25%{transform:translateY(-4px) rotate(10deg)}}
+.boutique .replay{display:block;margin:-6px auto 0;font-size:14px}
+.scene.marlonDemo .lemon :is(.puppy,.dogTurn,.haunch,.dogHead,.cuddle,.freePaw,.watch,.puppy .paw){animation-duration:7s}
+.scene.flagDemo .lemon .littleFlag{animation:showFlag 3s ease-in-out infinite}
+.scene.flagDemo .lemon .wave{animation-duration:.78s}
+@keyframes showFlag{0%,100%{transform:rotate(10deg)}25%,70%{transform:rotate(-12deg)}48%{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
+dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not([hidden]){display:block;margin:10px 0}dialog li{margin-bottom:14px}

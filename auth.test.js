@@ -80,3 +80,31 @@ test('Dirt accumulates after complete inactive days and resets with care',()=>{
  state.days['2026-02-07']={steps:120}
  assert.equal(dirtLevel(state,'2026-02-07'),0)
 })
+
+test('Shortcuts can replace only today’s steps, without duplicates, until revocation',async t=>{
+ const server=app.listen(0,'127.0.0.1')
+ await require('node:events').once(server,'listening')
+ t.after(()=>server.close())
+ const url='http://127.0.0.1:'+server.address().port
+ const post=(path,body,headers={})=>fetch(url+path,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const auth=await post('/auth',{register:true,name:'walking',password:'abcdef7'})
+ const cookie=auth.headers.get('set-cookie').split(';')[0]
+ const read=()=>fetch(url+'/state',{headers:{cookie}}).then(r=>r.json())
+ const link=await (await post('/steps/link',{action:'connect'},{cookie})).json()
+ const headers={Authorization:'Bearer '+link.key}
+ const date=new Date().toLocaleDateString('sv-SE')
+ const send=(steps,day=date)=>post('/sync/steps',{date:day,steps,goal:8000},headers)
+ assert.equal((await send(-10)).status,400)
+ assert.equal((await send(10,'2000-01-01')).status,400)
+ assert.equal((await send(20)).status,200)
+ assert.equal((await send(20)).status,200)
+ assert.equal((await read()).rev,1)
+ await send(42)
+ const data=await read()
+ assert.equal(data.state.days[date].steps,42)
+ assert.equal(data.state.goal,null)
+ assert.ok(data.health.updated)
+ await post('/steps/link',{action:'disconnect'},{cookie})
+ assert.equal((await send(43)).status,401)
+ assert.equal((await read()).state.days[date].steps,42)
+})

@@ -16,7 +16,7 @@ function goals(first=false){
 function stepForm(){
  modal('Pasos · '+fmt(date),
  '<label>Pasos del día<input name="steps" type="number" min="0" max="200000" inputmode="numeric" placeholder="Sin registrar" value="'+esc(day(date).steps)+'"></label>'+
- targetInput('Mi meta diaria','target',S.steps,200000),'steps')
+ targetInput('Mi meta diaria','target',S.steps,200000)+btn('health',data.health?'Salud del iPhone · Configurar':'Conectar con Salud del iPhone','plain full'),'steps')
 }
 function hairForm(){
  const month=date.slice(0,7),h=S.hair[month]
@@ -61,4 +61,41 @@ async function saveHair(form,obj,month){
  ;(S.days[today()]??={}).hairCare=true
  S.hair[month]={cm:obj.cm===''?null:+obj.cm,note:obj.note,photo:hasPhoto}
  await save(undefined,photo)
+}
+
+function healthGuide(key){
+ const sync=data.health
+ const updated=sync?.updated?new Date(sync.updated).toLocaleString('es',{timeZone:'Europe/Madrid'}):null
+ const header='<p>Usa Atajos para enviar a Firulis la fecha y el total de pasos de hoy. Cada envío sustituye el total del día, incluido el manual. Hora de Madrid.</p>'
+ const instructions=`<ol>
+ <li>Abre <b>Atajos</b> en el iPhone y pulsa +. Añade «Buscar muestras de salud», elige <b>Pasos</b> con fecha de inicio de hoy y permite la lectura. Deja el límite desactivado.</li>
+ <li>Si usas también un Apple Watch, filtra por una sola fuente. Usa «Calcular estadísticas» para sumar los valores y redondea el resultado a un entero. Comprueba el total con Salud, que puede combinar fuentes de otro modo.</li>
+ <li>Añade «Fecha actual» y «Dar formato a fecha». Usa el formato personalizado <b>yyyy-MM-dd</b>.</li>
+ <li>Añade «Obtener contenido de URL» con esta dirección.
+ <code id="syncURL">${location.origin}/sync/steps</code>${btn('copyHealth:syncURL','Copiar URL','compact')}
+ </li>
+ <li>Elige <b>POST</b>. En Cabeceras añade <b>Authorization</b> con el valor completo que copias al generar la clave, incluido Bearer.</li>
+ <li>En Cuerpo de la solicitud elige <b>JSON</b>. Añade <b>steps</b> de tipo Número con la suma redondeada y <b>date</b> de tipo Texto con la fecha formateada.</li>
+ <li>Ejecuta el atajo, acepta los permisos y comprueba la última sincronización aquí. En Automatización puedes programarlo cada noche antes de medianoche. iOS puede exigir desbloquear el teléfono.</li>
+ </ol>`
+ modal('Salud del iPhone',header+
+ (sync?`<p><b>${updated?'Último envío · '+updated:'Pendiente del primer envío'}</b></p>`:'')+
+ (key?`<p>Clave de escritura de pasos. Solo se muestra ahora. No la compartas.</p>
+ <code hidden id="syncKey">Bearer ${key}</code>${btn('copyHealth:syncKey','Copiar autorización','primary full')}`:
+ btn('connect',sync?'Renovar clave':'Generar clave de pasos','primary full'))+
+ instructions+(sync?btn('disconnect','Desconectar Salud','danger full'):''))
+ sheet.scrollTop=0
+}
+async function linkHealth(action){
+ if(data.health&&!confirm('El atajo actual dejará de funcionar. ¿Continuar?'))return
+ const result=await api('steps/link',{action})
+ data.health=result.linked?{updated:null}:null
+ healthGuide(result.key)
+}
+async function copyHealth(id){
+ const el=document.getElementById(id)
+ try{
+  await navigator.clipboard.writeText(el.textContent)
+  sheet.querySelector('[data-a="copyHealth:'+id+'"]').textContent='✓ Copiado'
+ }catch{el.hidden=false;el.style.userSelect='all'}
 }

@@ -37,7 +37,7 @@ async function api(url,body){
  if(r.status===429)throw Error('Demasiados intentos. Espera un minuto.')
  if(url==='auth/google'&&!r.ok)throw Error('No se pudo verificar tu cuenta de Google.')
  if(!r.ok)throw Error(r.status===409?'Se actualizó en otro dispositivo. Vuelve a intentarlo.':url==='auth'?'Revisa el usuario y la contraseña.':'No se pudo guardar. Inténtalo otra vez.')
- return body?null:r.json()
+ return body&&url!=='steps/link'?null:r.json()
 }
 async function load(){data=await api('state');if(!data){S=null;return}S=data.state;render();if(S.newAccount)goals(true)}
 async function save(item,photo){
@@ -123,7 +123,7 @@ function render(){
  const names=['Hoy','Actividad','Pelo','Rutina']
  let html=`<header class="row">${logo}<div>${btn('alerts',icon('bell')+'<span class="sr">Avisos</span>') }${btn('account',icon('user')+'<span class="sr">Cuenta</span>')}</div></header>`
  if(tab<2)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹<span class="sr">Semana anterior</span>')+btn('today','Hoy')+btn('next','›<span class="sr">Semana siguiente</span>'))+`<div class="week">${w.map((x,i)=>btn('date:'+x,'<small>'+'LMXJVSD'[i]+'</small>'+Number(x.slice(-2)),date===x?'active':'')).join('')}</div>`
- const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>`+btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span><span class="plain">Anotar ›</span>`,'card stepsCard')
+ const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>`+btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${d.fromHealth?'Salud · ':''}${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span><span class="plain">Anotar ›</span>`,'card stepsCard')
  if(tab===0){
  const pts=score(),feeling=mood(),dirt=dirtLevel(S,today())
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${1+Math.floor(pts/10)}</small>
@@ -194,6 +194,7 @@ async function click(a,id){
  case 'shop':return shop()
  case 'category':return shop(null,id)
  case 'try':return shop(id)
+ case 'replay':return shop(id,null,true)
  case 'equip':return save(id)
  case 'register':register=!register;return login()
  case 'close':return $('#firstGoals')?tour(0):sheet.close()
@@ -221,8 +222,11 @@ async function click(a,id){
  case 'skin':case 'clase':case 'sport':d()[a]=!d()[a];return save()
  case 'goals':return goals()
  case 'steps':return stepForm()
+ case 'health':return healthGuide()
+ case 'connect':case 'disconnect':return linkHealth(a)
+ case 'copyHealth':return copyHealth(id)
  case 'hair':return hairForm()
- case 'account':return modal(esc(data.name),'<p>Firulis 1.0 · Hora de Madrid · Pasos manuales</p>'+btn('goals','Mis metas','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
+ case 'account':return modal(esc(data.name),'<p>Firulis 1.0 · Hora de Madrid</p>'+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
  case 'logout':await api('logout',{});return location.reload()
  case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Firulis en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
  case 'on':case 'off':return alerts(a==='on')
@@ -254,7 +258,8 @@ async function submit(form){
  case 'steps':
   S.steps=+obj.target||null
   if(obj.steps==='')delete (S.days[date]??={}).steps
-  else (S.days[date]??={}).steps=+obj.steps
+  else if(day(date).steps!==+obj.steps)Object.assign(S.days[date]??={},{steps:+obj.steps,fromHealth:false})
+  if(obj.steps==='')delete S.days[date].fromHealth
   break
  default:return
  }
