@@ -3,7 +3,7 @@ let sceneId=0
 const originalDestinations=['alcala','bcn','rio','tigre']
 const newDestinations=['mongolia','kyoto','patagonia','cappadocia']
 const destinations=[...originalDestinations,...newDestinations,'sakura','paris','alps','lavender']
-const faceRules=typeof module!=='undefined'?require('./game'):{selectedFaces,dayPhase}
+const faceRules=typeof module!=='undefined'?require('./game'):{selectedFaces,dayPhase,items}
 const FACE_INTERVAL=12000
 const FACE_EMOTES={love:'calm',happy:'giggle',sleepy:'sleepy',wink:'wink',curious:'surprise',shy:'shy',proud:'proud',cheeky:'cheeky',zen:'zen'}
 const MOOD_INFO={
@@ -102,10 +102,6 @@ function accessories(has){
  <path d="M0-2C-22-16-2-26 0-9C3-27 21-16 0-2Z" fill="#fffdf3"/>
  <ellipse rx="13" ry="9" fill="#ffc353"/><path d="M2-8Q-1 0 2 8M9-5Q6 1 9 6" fill="none" stroke-width="3.3"/>
  <circle cx="-7" cy="-1" r="1.65" stroke="none" fill="#603721"/><ellipse cx="-8" cy="3" rx="2.6" ry="1.3" stroke="none" fill="#f58974"/></g></g>`:''}
- ${has('collar')?`<g transform="translate(0 23)" stroke="#b5816d" stroke-width="1.7" fill="#fffbeb">
- <path d="M-51-10Q-34 0 0-1Q34 0 51-10Q47 5 37 4Q31 14 21 10Q11 20 0 5Q-11 20-21 10Q-31 14-37 4Q-47 5-51-10Z"/>
- <path d="M-35-2Q-22 5-6 4M6 4Q23 5 35-2" stroke="#ef9a99" stroke-dasharray="2 4" fill="none"/>
- <path d="${heartPath}" transform="translate(0 3) scale(.43)" fill="#ed9991" stroke-width="4"/></g>`:''}
  ${has('amber')?`<g stroke="#a8643b" fill="none" stroke-width="2.4">
  <path d="M-6-3Q0-7 6-3M-40-6h-6m86 0h6"/>${[-23,23].map(x=>`<g transform="translate(${x} -2)"><rect x="-17" y="-13" width="34" height="27" rx="10" fill="#d47954" fill-opacity=".26"/><path d="M-11-3l5-5m1 5 3-3" stroke="#fff9d8"/></g>`).join('')}</g>`:''}
  ${glasses?`<g stroke="#90522f" stroke-width="2.8" fill="none"><path d="M-6-2Q0-7 6-2M-40-4H-48M40-4H48"/>
@@ -116,16 +112,28 @@ function accessories(has){
  ${has('flower')?`<g transform="translate(43 -29)"><g class="flower" fill="#f3a5b7" stroke="#bd7489" stroke-width="1.6">${[0,72,144,216,288].map(a=>`<ellipse cy="-7" rx="5" ry="8" transform="rotate(${a})"/>`).join('')}<circle r="4.3" fill="#ffdd86"/></g></g>`:''}
  ${has('leafbow')?`<g transform="translate(25 -43) rotate(-17)" stroke="#ad6b8c" stroke-width="1.8" fill="#e8a7c7"><path d="M0 0C-17-16-23-12-19-3Q-24 8-2 5M0 0C17-16 23-10 18-3Q23 7 2 5Z"/><path d="M-2 4l-7 14 8-3 4-10M3 4l12 10-1-9-6-4" fill="#f3c1d5"/><rect x="-4" y="-4" width="8" height="8" rx="3" fill="#f7d0de"/></g>`:''}
  ${has('headphones')?`<g class="headphones" stroke="#9e79aa"><path d="M-61-7Q-66-56 0-58Q66-56 61-7" fill="none" stroke-width="5"/><rect x="-68" y="-19" width="13" height="28" rx="5" fill="#c6a9dc"/><rect x="55" y="-19" width="13" height="28" rx="5" fill="#c6a9dc"/><path d="M-63-13v16M63-13v16" stroke="#e9d8f6"/></g>`:''}
- ${has('bow')?`<g transform="translate(0 28)"><g class="bowTie" fill="#e69a9e" stroke="#ad6869"><path d="M0 0Q-16-13-19-9L-18 9Q-14 13 0 0Q16-13 19-9L18 9Q14 13 0 0Z"/><rect x="-4" y="-4" width="8" height="8" rx="3" fill="#f7c3ad"/></g></g>`:''}
- ${has('scarf')?`<g class="knittedScarf" transform="translate(0 21)" stroke="#648f87" stroke-width="1.85" fill="#a9cdb7">
- <path class="scarfTail" d="M37 5C52 8 55 18 53 31Q45 33 39 29C42 17 35 15 29 13Z"/><path d="M40 30l-1 5m5-4v5m4-5v5m4-6v5" stroke="#648f87" stroke-width="1.4"/>
- <path d="M-56-9Q-14 10 54-9Q55-1 48 9Q3 31-49 10Q-57 2-56-9Z"/>
- <path d="M-48-4Q-4 18 47-3M-44 4Q-2 24 43 5" stroke="#e1ead0" stroke-width="2.7" fill="none"/>
- <path d="M-36 0l-2 7m13-3-1 8m13-4-1 8m13-5v8m12-9 1 7m11-10 2 7" stroke="#79a292" stroke-width="1.1" fill="none"/>
- <path d="M28 3Q36-2 43 2L42 15Q34 20 27 13Z" fill="#c5ddc3"/><path d="M33 5l7-1m-8 7 8-3" stroke="#86a996" stroke-width="1.2"/>
- </g>`:''}
- ${has('bandana')?`<g transform="translate(0 24)" stroke="#bf6e65" stroke-width="1.8"><path d="M-44-6Q0 12 44-6L35 6Q17 26 0 26Q-19 26-35 6Z" fill="#eaa19a"/><path d="M-27 1l27 21L27 1M-15 5l15 13L15 5" stroke="#ffe0bf" fill="none" stroke-width="2"/><circle cx="0" cy="8" r="2" fill="#fff4dd" stroke="none"/><path d="M-43-5l-8 5 6 8 8-6" fill="#f7c6a9"/></g>`:''}
- ${has('brooch')?`<g transform="translate(-35 25)" stroke="#ae855e" stroke-width="1.7"><circle r="10.5" fill="#f5d894"/><path d="M4-7A8 8 0 1 0 7 5A7 7 0 0 1 4-7Z" fill="#fff7d9"/><path d="M5-5v5m-2.5-2.5h5" stroke="#c58e53" stroke-width="1.2"/></g>`:''}`
+ `
+}
+function neckwear(has){
+ const trim='<path d="M-39 16Q0 26 39 16" stroke="#be805d" stroke-width="2" fill="none"/>'
+ if(has('bow'))return `<g transform="translate(0 26)" stroke="#ae5556" stroke-width="1.8"><g class="bowTie" fill="#ed8989">
+ <path d="M-2-3C-18-15-21-9-18-1C-21 11-16 12-2 4ZM2-3C18-15 21-9 18-1C21 11 16 12 2 4Z"/>
+ <path d="M-12-2l8 3m16-3-8 3" stroke="#ffd0ba"/><rect x="-4" y="-5" width="8" height="10" rx="3" fill="#ffb5a2"/></g></g>`
+ if(has('scarf'))return `<g stroke="#537e75" stroke-width="1.7" fill="#89c4ac">
+ <g class="scarfTail"><path d="M12 24Q22 23 25 38L14 40L9 28Z"/><path d="M15 40l1 3m3-4 1 3m3-4 1 3"/></g>
+ <path d="M-46 14Q0 26 46 14L39 26Q0 39-39 26Z"/>
+ <path d="M-36 20Q0 30 36 20" fill="none" stroke="#fff1cb" stroke-width="3"/>
+ <path d="M-17 26l-1 3m8-2-1 3m8-3v3m8-3v3m8-4 1 3" stroke="#659c89"/></g>`
+ if(has('bandana'))return `<g stroke="#b65c51" stroke-width="1.7" fill="#ee8872">
+ <path d="M-42 14Q0 24 42 14Q20 29 3 37Q0 39-3 37Q-20 29-42 14Z"/>
+ <path d="M-22 21L0 33L22 21" fill="none" stroke="#fff2cf" stroke-dasharray="3 3"/>
+ <path d="${heartPath}" transform="translate(0 25) scale(.29)" fill="#fff3cd" stroke="none"/></g>`
+ if(has('brooch'))return trim+`<g transform="translate(0 27)" stroke="#9e6843" stroke-width="1.6"><circle r="10" fill="#a69ad7"/>
+ <path d="M1-7A7 7 0 1 0 7 3A7 7 0 0 1 1-7Z" stroke="none" fill="#fff2ac"/><path d="M4-5v5m-2.5-2.5h5" stroke="#fff8d3"/></g>`
+ if(has('collar'))return `<g stroke="#b68269" stroke-width="1.7" fill="#fff9e6">
+ <path d="M-40 15Q0 24 40 15Q35 24 24 24Q21 31 14 29Q6 36 0 25Q-6 36-14 29Q-21 31-24 24Q-35 24-40 15Z"/>
+ <path d="${heartPath}" transform="translate(0 24) scale(.35)" fill="#ed9991" stroke-width="4"/></g>`
+ return ''
 }
 function argentina(id){
  return `<g transform="translate(37 154) scale(.77)" stroke-linecap="round" stroke-linejoin="round">
@@ -300,7 +308,7 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  const {peak=1,wear={}}=pet
  const has=key=>Object.values(wear).includes(key)
  const id='mimo'+ ++sceneId,adult=peak>=6,baby=peak<3,sad=['low','sad'].includes(feeling)||dirt>=2
- const background=companionBackground(pet,options.now||new Date()),travel=destinations.includes(wear.Fondos)
+ const background=options.backdrop||companionBackground(pet,options.now||new Date()),travel=destinations.includes(background)
  const scale=(baby?.88:adult?1.03:.95)*(travel?.91:1)
  // Unowned faces can only be drawn in deliberate shop previews; never on the dashboard.
  const faces=options.natural?[]:options.previewFace&&Object.hasOwn(FACE_EMOTES,options.previewFace)?[options.previewFace]:faceRules.selectedFaces(pet)
@@ -308,7 +316,8 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  const face=preview?faces[0]||'':faces.includes(options.startFace)?options.startFace:'',restingEmote=faceEmote(face,feeling)
  const body='M-74 1C-74-7-66-7-60-16C-31-56 32-56 60-16C66-7 74-7 74 1Q74 10 63 15C44 58-44 58-63 15Q-74 10-74 1Z'
  const foot=x=>`<g transform="translate(${x} 45)"><g class="toe"><path d="M-9 1C-9-9 8-11 9 1C10 10-10 10-9 1Z" fill="url(#${id}sole)"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2.2"/></g></g>`
- const arm=side=>`<g transform="scale(${side} 1)"><g transform="translate(31 28)"><g class="${side<0?'handLeft':'handRight'}">
+ const neck=neckwear(has)
+ const arm=side=>`<g transform="scale(${side} 1)"><g transform="translate(${neck?45:31} 28)"><g class="${side<0?'handLeft':'handRight'}">
  <path d="M1-3C-3-14-19-19-23-8C-27 2-14 11-5 11" fill="url(#${id}paw)"/>
  <path d="M-18-8q1-3 5-2" fill="none" stroke="#ffefaf" stroke-width="2.3"/></g></g></g>`
  return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" data-face="${face}" data-faces="${faces.join(',')}" data-preview="${preview}" data-mood="${feeling}" data-background="${background}" data-dirt="${dirt}" data-stage="${stage(peak)}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
@@ -342,7 +351,7 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  </g>${accessories(key=>['amber','round','shades','stars','petal'].includes(key)&&has(key))}</g>
  ${accessories(key=>['berry','honey','cap','crown','beret','flower','headphones','mushroom','rainhat','leafbow'].includes(key)&&has(key))}
  <path d="${body}" fill="url(#${id}grain)" opacity=".095" stroke="none" style="pointer-events:none"/>
- ${accessories(key=>['collar','bow','scarf','bandana','brooch'].includes(key)&&has(key))}
+ ${neck?`<g class="neckwear">${neck}</g>`:''}
  ${arm(-1)}<g class="freePaw">${arm(1)}</g>
  <g class="sleepMark" fill="#faf0c8" stroke="#76678b" stroke-width="2.7" opacity="0" font-weight="800" font-family="sans-serif" paint-order="stroke"><text x="54" y="-35" font-size="12">z</text><text x="65" y="-46" font-size="17">Z</text></g>
  </g>
@@ -355,6 +364,18 @@ const naturalPreviews={
  calm:['Tranquilo','calm',0],cheer:['Contento','cheer',0],sleep:['Durmiendo','sleep',0],
  sad:['Triste','sad',0],low:['Sin ánimo','low',0],dirty:['Sucio','low',3]
 }
+// Separate cursors keep thumbnail rendering from advancing the live preview.
+function shopScenes(){
+ let index=0
+ return pet=>{
+  const owned=pet.owned.filter(key=>faceRules.items[key]?.[0]==='Fondos')
+  const n=index++
+  if(owned.length&&n%2)return owned[Math.floor(n/2)%owned.length]
+  return 'auto-'+['morning','day','evening','night'][(owned.length?Math.floor(n/2):n)%4]
+ }
+}
+const nextScene=shopScenes()
+if(typeof module!=='undefined')module.exports.shopScenes=shopScenes
 let category='Accesorios'
 function shop(preview,section,replay=false,justEquipped=null){
  const previousScene=sheet.querySelector('.scene .lemon')
@@ -370,6 +391,8 @@ function shop(preview,section,replay=false,justEquipped=null){
   if(auto)delete look.wear.Fondos
   else look.wear[slot]=preview
  }
+ const sampleScene=shopScenes()
+ const scene=chosen&&!['Fondos','Emociones'].includes(slot)?nextScene(pet):null
  const isFace=slot==='Emociones'
  const equipped=auto?!pet.wear.Fondos:isFace?selected.includes(preview):pet.wear[slot]===preview
  const owned=auto||pet.owned.includes(preview),price=chosen&&!auto?itemPrice(preview,pet):0
@@ -383,14 +406,14 @@ function shop(preview,section,replay=false,justEquipped=null){
 
  modal('Tienda de Mimo',`<div class="boutique">
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">${coin()} ${pet.coins} ${pet.coins===1?'moneda':'monedas'}</b></div>
- <div class="scene ${chosen&&!isFace&&!demo?'tryLook':''} ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,feeling,amount,{natural,previewFace:isFace?preview:null,startFace:justEquipped})}</div>
+ <div class="scene ${chosen&&!isFace&&!demo?'tryLook':''} ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,feeling,amount,{natural,backdrop:scene,previewFace:isFace?preview:null,startFace:justEquipped})}</div>
  ${demo&&(!natural||!matchMedia('(prefers-reduced-motion: reduce)').matches)?btn('replay:'+preview,'↻ Repetir animación','plain replay'):''}
  ${natural?`<small class="shopTip">Vista previa · ${natural[0]}</small>`:chosen?`<div class="row selection"><b>${chosen[1]}</b>${auto&&equipped?'<small>✓ En uso</small>':!owned&&pet.coins<price?'<small>Faltan '+(price-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
  ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
  ${category==='Caras'?`<div class="faceSelectionInfo"><b>Mis caras · ${selected.length}</b><small>${selected.length===0?'Mimo expresa su estado natural.':selected.length===1?'Alterna su estado natural con tu cara cada 12 segundos.':'Alterna su estado natural y las caras seleccionadas cada 12 segundos.'} Los estados naturales indican sus cuidados.</small>${selected.length?btn('equip:natural-face','Usar estado natural','plain'):''}</div><h3 class="naturalTitle">Prueba los estados naturales</h3><div class="naturalStates">${naturalCards()}</div><h3 class="naturalTitle">Caras de la tienda</h3>`:''}
  ${(category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:category==='Fondos'?['Fondos']:['Emociones']).map(group=>`<div class="shopGroup">${category==='Accesorios'?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${group==='Fondos'?btn('try:auto-background',`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak})}</span>Según la hora<small>Siempre gratis</small>${!pet.wear.Fondos?'<span class="owned">✓ En uso</span>':''}`,auto?'selected':''):''}${Object.entries(items).filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
- btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{previewFace:group==='Emociones'?id:null})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
+ btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{backdrop:category==='Accesorios'?sampleScene(pet):null,previewFace:group==='Emociones'?id:null})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
  continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'),!!justEquipped)
@@ -405,7 +428,7 @@ function emote(svg,reason){
  if(svg&&reason)playMimo(svg,reason)
 }
 function refreshSceneBackground(svg,now){
- if(!svg.dataset.background?.startsWith('auto-'))return
+ if(!svg.dataset.background?.startsWith('auto-')||svg.closest('.tryLook,.flagDemo,.marlonDemo'))return
  const background='auto-'+faceRules.dayPhase(now)
  if(svg.dataset.background===background)return
  svg.dataset.background=background

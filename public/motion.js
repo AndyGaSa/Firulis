@@ -487,11 +487,11 @@ const MimoStudio=(()=>{
    const reach=max(raise,p.open)
    const wiggle=sin(2.24*t+i*.78)
    const rotate=reach*100+wiggle*3-5*p.tuck
-   transform(node(hand),move(19*f*f-2*p.tuck,-14*f+wiggle*1.2-p.tuck*3-6*f*f*f)+turn(rotate))
+   transform(node(hand),move(19*f*f-(node('neckwear')?14*f:0)-2*p.tuck,-14*f+wiggle*1.2-p.tuck*3-6*f*f*f)+turn(rotate))
    transform(r.toes[i],move(0,-kick)+turn((i?1:-1)*(3+kick*2.7+wiggle*3)))
   }
   if(node('flower'))transform(node('flower'),turn(sin(3*t)*13-p.tilt))
-  if(node('scarfTail'))transform(node('scarfTail'),turn(6*sin(3.2*t)+p.open*11,37,5))
+  if(node('scarfTail'))transform(node('scarfTail'),turn(6*sin(3.2*t)+p.open*11,14,25))
   if(node('bee'))transform(node('bee'),move(1.7*cos(3*t),-5+4*sin(3*t))+turn(8*sin(t*4)))
   if(node('bowTie'))transform(node('bowTie'),turn(-p.tilt+3*sin(t*4)))
   face(r,t,p)

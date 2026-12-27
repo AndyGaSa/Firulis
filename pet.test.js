@@ -174,3 +174,14 @@ test('Shop previews shuffle without repeats across redraws and bag boundaries',(
   }
  }
 })
+
+test('Accessory scenes alternate owned postcards with all four defaults without equipping them',()=>{
+ const next=require('./public/pet').shopScenes()
+ const pet={owned:['flag','rio','night'],wear:{Fondos:'rio'}}
+ assert.deepEqual(Array.from({length:8},()=>next(pet)),['auto-morning','rio','auto-day','night','auto-evening','rio','auto-night','night'])
+ assert.equal(pet.wear.Fondos,'rio')
+ assert.equal(next({owned:[]}),'auto-morning')
+ for(const key of ['bow','scarf','bandana','brooch','collar']){
+  assert.match(lemon({wear:{Cuello:key}},'calm',0,{backdrop:'auto-evening'}),/data-background="auto-evening".*class="neckwear"/s)
+ }
+})
