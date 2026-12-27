@@ -144,3 +144,11 @@ test('Tauro warms only the current date, coalesces concurrent work, and retries 
  assert.equal(detailCalls,3)
  assert.equal(warmStatus(day,partial).sections,0)
 })
+
+test('Compact detail keeps a complete sentence under the translation budget',()=>{
+ const {compactDetail}=require('./horoscope-provider')
+ const first='This is a meaningful first sentence for a daily reading.'
+ const longer=first+' '+('A second independent sentence with some extra words. '.repeat(5)).trim()
+ assert.equal(compactDetail(longer),first)
+ assert.ok(Buffer.byteLength(compactDetail('a word '.repeat(50)),'utf8')<=160)
+})

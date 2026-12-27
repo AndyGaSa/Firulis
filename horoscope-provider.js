@@ -112,6 +112,13 @@ function detailSections(payload,date,key){
  if(!sections.length)throw Error('Empty reading')
  return sections
 }
+// Keep a coherent sentence per category when the full paragraph would use too
+// much of the free daily translation budget. The source link offers the rest.
+function compactDetail(text){
+ if(Buffer.byteLength(text,'utf8')<=160)return text
+ const sentences=text.match(/[^.!?]+[.!?]?/g)?.map(s=>s.trim()).filter(s=>s.length>=20&&Buffer.byteLength(s,'utf8')<=160)||[]
+ return sentences[0]||text.slice(0,145).replace(/\s+\S*$/,'').trimEnd()+'…'
+}
 function makeDetailProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>{},reserve=()=>true}={}){
  const request=requestJson(fetcher),pending=new Map(),retry=new Map()
  return async function detail(key){
@@ -130,7 +137,7 @@ function makeDetailProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,writ
     const result=[]
     for(let i=0;i<sections.length;i+=3)result.push(...await Promise.all(sections.slice(i,i+3).map(async section=>{
      if(section.language==='es')return section
-     try{return {...section,text:await translate(section.text,request,reserve),language:'es'}}catch{return section}
+     try{return {...section,text:await translate(compactDetail(section.text),request,bytes=>reserve(bytes,key)),language:'es'}}catch{return section}
     })))
     const feed={date,sign:key,source:SOURCE,sections:result,available:true}
     write(feed);return feed
@@ -166,4 +173,4 @@ function makeHoroscopeWarmer({daily,detail,now=()=>new Date()}){
   return pending
  }
 }
-module.exports={SOURCE,headline,normalize,makeProvider,makeDetailProvider,detailSections,uniqueHeadlines,makeHoroscopeWarmer,warmStatus,keys,names}
+module.exports={SOURCE,headline,normalize,makeProvider,makeDetailProvider,detailSections,compactDetail,uniqueHeadlines,makeHoroscopeWarmer,warmStatus,keys,names}

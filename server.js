@@ -62,22 +62,28 @@ if(previousFeed){
   if(loaded?.headlines&&loaded.complete===undefined)sql('INSERT OR IGNORE INTO horoscope_translation_budget VALUES(?,?)').run(new Date().toISOString().slice(0,10),Math.min(2640,Object.keys(loaded.headlines).length*220))
  }catch{}
 }
-function reserveTranslation(bytes){
+function reserveTranslation(bytes,cap=4200){
  const date=new Date().toISOString().slice(0,10)
- const result=sql('INSERT INTO horoscope_translation_budget VALUES(?,?) ON CONFLICT(date) DO UPDATE SET bytes=bytes+excluded.bytes WHERE bytes+excluded.bytes<=4200').run(date,bytes)
+ const result=sql('INSERT INTO horoscope_translation_budget VALUES(?,?) ON CONFLICT(date) DO UPDATE SET bytes=bytes+excluded.bytes WHERE bytes+excluded.bytes<=?').run(date,bytes,cap)
  sql('DELETE FROM horoscope_translation_budget WHERE date<?').run(date)
  return !!result.changes
 }
 const fetchHoroscope=makeProvider({
- reserve:reserveTranslation,
+ reserve:bytes=>reserveDetailTranslation(bytes,'headlines'),
  read:date=>{try{return JSON.parse(sql('SELECT payload FROM horoscope_cache WHERE date=?').get(date)?.payload||'null')}catch{return null}},
  write:feed=>{sql('INSERT OR REPLACE INTO horoscope_cache VALUES(?,?)').run(feed.date,JSON.stringify(feed));sql('DELETE FROM horoscope_cache WHERE date<?').run(feed.date)}
 })
 function readHoroscopeDetail(date,sign){
  try{return JSON.parse(sql('SELECT payload FROM horoscope_details WHERE date=? AND sign=?').get(date,sign)?.payload||'null')}catch{return null}
 }
+function reserveDetailTranslation(bytes,sign){
+ const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+ const taurusReady=warmStatus(day,readHoroscopeDetail(day,'tauro')).ready
+ // Leave 1,500 bytes available for the daily Taurus reader until it is ready.
+ return reserveTranslation(bytes,sign==='tauro'||taurusReady?4200:2700)
+}
 const fetchHoroscopeDetail=makeDetailProvider({
- reserve:reserveTranslation,
+ reserve:reserveDetailTranslation,
  read:readHoroscopeDetail,
  write:feed=>{sql('INSERT OR REPLACE INTO horoscope_details VALUES(?,?,?)').run(feed.date,feed.sign,JSON.stringify(feed));sql('DELETE FROM horoscope_details WHERE date<?').run(feed.date)}
 })
