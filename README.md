@@ -1,4 +1,4 @@
-# Firulis
+# Gajito a gajito
 
 Agenda móvil privada inspirada en los flujos de registro de Apple Salud y los objetivos de Fitness. Horarios en Europe/Madrid. Pasos manuales. Las tomas se repiten los días seleccionados, con inicio y fin opcional. Para cambios de pauta, finaliza la anterior y crea otra para conservar el histórico.
 
@@ -10,7 +10,7 @@ El registro está abierto. Cada usuario tiene su propia agenda. Elimina la antig
 
 ## iPhone
 
-En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el icono, crea tu cuenta y activa la campana. Comprueba el aviso de prueba. En cada entrada de Rutina selecciona Aviso y verifica la recepción con pantalla bloqueada. Requiere salida HTTPS a Web Push. El servidor comprueba horarios cada 20 segundos y omite tomas ya registradas. Sin recuperación de avisos perdidos. Usa una alarma de respaldo. Firulis no recomienda pautas ni verifica dosis. La PWA recibe la revisión publicada por un canal de eventos mientras está en primer plano, comprueba al volver a abrirse y usa consultas cada 5 segundos como respaldo. Desde Cuenta también se puede solicitar una actualización manual. Si hay una actualización, espera a que se cierre o guarde cualquier formulario y recarga conservando la pantalla seleccionada. No necesita reinstalarse. Las versiones anteriores a esta función requieren una reapertura inicial.
+En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el icono, crea tu cuenta y activa la campana. Comprueba el aviso de prueba. En cada entrada de Rutina selecciona Aviso y verifica la recepción con pantalla bloqueada. Requiere salida HTTPS a Web Push. El servidor comprueba horarios cada 20 segundos y omite tomas ya registradas. Sin recuperación de avisos perdidos. Usa una alarma de respaldo. Gajito a gajito no recomienda pautas ni verifica dosis. La PWA recibe la revisión publicada por un canal de eventos mientras está en primer plano, comprueba al volver a abrirse y usa consultas cada 5 segundos como respaldo. Desde Cuenta también se puede solicitar una actualización manual. Si hay una actualización, espera a que se cierre o guarde cualquier formulario y recarga conservando la pantalla seleccionada. No necesita reinstalarse. Las versiones anteriores a esta función requieren una reapertura inicial.
 
 ## Puntos
 
@@ -36,10 +36,19 @@ El receptor del webhook se gestiona fuera del contenedor de la aplicación. Conf
 
 Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye la imagen desde ese commit. Pasa el SHA completo como APP_REVISION, conserva el volumen de SQLite, la configuración privada y la red del proxy. GET /healthz responde con ok y revision. Verifica ambos tras desplegar y vuelve a la imagen anterior si falla la comprobación. El secreto del webhook pertenece únicamente al receptor.
 
-## Firulis 1.0
+## Gajito a gajito 1.0
 
-Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación. El lápiz superior permite editar cualquier registro desde las cuatro pestañas. Los lápices de las tarjetas abren sus editores directamente. La hora real de una toma se puede corregir sin cambiar su pauta ni sus avisos.
+Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación. El lápiz superior permite editar cualquier registro desde las cuatro pestañas. Toca el contenido de una tarjeta para editarla; los botones de registro son independientes. La hora real de una toma se puede corregir sin cambiar su pauta ni sus avisos.
 
 El limón crece al alcanzar los niveles 3 y 6. Cada máximo nuevo concede 10 monedas para artículos virtuales. Al perder nivel se entristece y un cuidado de hoy lo anima. El inventario y la etapa alcanzada se conservan. Todas las cuentas, nuevas y antiguas, reciben 11 monedas iniciales adicionales y pueden elegir gratis un fondo que aún no posean. El saldo se reconstruye de forma determinista; el fondo de regalo queda registrado en el inventario y solo se concede una vez. No se modifican las compras anteriores.
 
 En Pelo se puede guardar una foto al mes, con o sin longitud. La gráfica de evolución muestra las medidas mensuales reales, incluyendo los meses sin medición como huecos temporales, y permite tocar cada punto para consultar sus centímetros. El navegador genera una copia JPEG de hasta 1080 píxeles en el lado mayor. Las fotos se guardan en la misma base SQLite, separadas por cuenta. Borrar una foto del registro activo no elimina copias de seguridad antiguas. Protege y limita la retención de los backups. Los datos se almacenan sin cifrado de aplicación.
+
+
+## Marca y cambio de dominio
+
+Nombre visible: **Gajito a gajito**. Nombre corto PWA: **Gajito**. Mantén el repositorio, servicio Docker, volumen `firulis_data`, base `/data/firulis.db`, cookie `firulis`, claves VAPID y webhook actuales. Cambiar estos identificadores puede romper las cuentas o el despliegue. Añade el nuevo dominio HTTPS (por ejemplo `gajito.andygarcia.dev`) al mismo proxy y contenedor. Conserva el antiguo dominio como alias operativo, especialmente POST /sync/steps y las sesiones/PWA ya instaladas. No redirijas los POST. Añade el nuevo origen exacto en Google OAuth, si está activado. El nuevo origen requiere volver a iniciar sesión y volver a activar avisos; usa la misma cuenta. Para que el nombre del icono existente cambie en iOS puede ser necesario reinstalar la PWA.
+
+## Horóscopo
+
+Consulta gratuita en español a Sigastra (https://sigastra.com/es/partners/api), los doce signos juntos por día, avances únicamente. Cachea una respuesta por día de Madrid, reintenta cada quince minutos ante error, valida la fecha y no inventa titulares si no hay contenido fresco. Atribución pública visible en /horoscopo y en la pantalla de acceso y en cada lectura. No se envían nombres, fechas de nacimiento, credenciales ni datos de Salud. Configura `GAJITO_PUBLIC_ORIGIN` con el dominio HTTPS realmente público después de comprobar el alias. El Referer de la API identifica /horoscopo. El contenido es lúdico, no consejo médico.

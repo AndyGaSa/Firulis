@@ -41,16 +41,37 @@ test('Hair history uses real measurements in chronological order and preserves g
  assert.equal((hairChart({'2026-12':{cm:0}}).match(/class="hairPoint"/g)||[]).length,1)
 })
 
-test('Daily horoscope is stable for the same date, changes the next day and respects sign/off',()=>{
+test('Daily horoscope uses current API headlines and respects sign/off',()=>{
  const {dailyHoroscope,zodiacSigns}=require('./public/horoscope')
- const first=dailyHoroscope('2026-12-27')
- assert.equal(first.name,'Tauro')
- assert.deepEqual(dailyHoroscope('2026-12-27','tauro'),first)
- assert.notEqual(dailyHoroscope('2026-12-28','tauro').title,first.title)
- assert.equal(dailyHoroscope('2026-12-27','off'),null)
+ const date='2026-12-27'
+ const feed={date,available:true,headlines:Object.fromEntries(zodiacSigns.map(([id])=>[id,'Titular '+id]))}
+ assert.deepEqual(dailyHoroscope(date,undefined,feed),{name:'Tauro',symbol:'♉',title:'Titular tauro',unavailable:false})
+ assert.equal(dailyHoroscope('2026-12-28','tauro',feed).title,null)
+ assert.equal(dailyHoroscope(date,'off',feed),null)
  for(const [id,name,symbol] of zodiacSigns){
-  const value=dailyHoroscope('2026-12-27',id)
+  const value=dailyHoroscope(date,id,feed)
   assert.equal(value.name,name);assert.equal(value.symbol,symbol)
-  assert.ok(value.title.length<40)
+  assert.equal(value.title,'Titular '+id)
  }
+})
+test('Daily provider validates date and uses one cached request, not one per user',async()=>{
+ const {makeProvider,normalize,names}=require('./horoscope-provider')
+ let now=new Date('2026-12-27T12:00:00Z'),calls=0,broken=false
+ const payload=date=>({date,lang:'es',full:false,items:names.map(sign=>({sign,text:'Un día de calma. Segundo fragmento.'}))})
+ const provider=makeProvider({now:()=>now,fetcher:async(url,options)=>{
+  calls++
+  assert.equal(url,'https://sigastra.com/api/v1/daily?lang=es')
+  assert.match(options.headers.Referer,/\/horoscopo$/)
+  if(broken)throw Error('offline')
+  return {ok:true,json:async()=>payload(now.toISOString().slice(0,10))}
+ }})
+ const [a,b]=await Promise.all([provider(),provider()])
+ assert.equal(calls,1);assert.deepEqual(a,b);assert.equal(a.headlines.tauro,'Un día de calma.')
+ assert.equal((await provider()).available,true);assert.equal(calls,1)
+ now=new Date('2026-12-28T12:00:00Z');broken=true
+ assert.equal((await provider()).available,false);assert.equal(calls,2)
+ assert.equal((await provider()).available,false);assert.equal(calls,2)
+ now=new Date('2026-12-28T12:16:00Z');broken=false
+ assert.equal((await provider()).date,'2026-12-28');assert.equal(calls,3)
+ assert.throws(()=>normalize(payload('2026-12-27'),'2026-12-28'))
 })

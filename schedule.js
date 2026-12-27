@@ -22,6 +22,6 @@ function schedule({meds,days},now){
 }
 function notification(due,time){
  const names=due.map(m=>[m.name,m.dose].filter(Boolean).join(' · '))
- return {title:'Firulis · '+time,body:names.join(' — ').slice(0,500)}
+ return {title:'Gajito a gajito · '+time,body:names.join(' — ').slice(0,500)}
 }
 module.exports={schedule,notification,interval}

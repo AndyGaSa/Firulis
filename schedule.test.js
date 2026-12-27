@@ -8,7 +8,7 @@ test('Despierta a la hora exacta incluso al cruzar medianoche',()=>{
  const at=new Date('2026-01-06T00:07:00')
  assert.equal(schedule(state,now).next,+at)
  const result=schedule(state,at)
- assert.deepEqual(notification(result.due,result.time),{title:'Firulis · 00:07',body:'Vitamina D · 1 cápsula'})
+ assert.deepEqual(notification(result.due,result.time),{title:'Gajito a gajito · 00:07',body:'Vitamina D · 1 cápsula'})
 })
 test('Espera 30 minutos sin tomas próximas',()=>{
  assert.equal(schedule({...state,meds:[]},now).next,+now+interval)

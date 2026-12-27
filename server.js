@@ -46,6 +46,18 @@ app.post('/auth',(req,res)=>{
  startSession(res,name)
 })
 app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:pageRevision})})
+// Public daily headlines are shared by all accounts; no account or health data goes upstream.
+const {makeProvider,SOURCE}=require('./horoscope-provider')
+const {zodiacSigns}=require('./public/horoscope')
+const fetchHoroscope=makeProvider({origin:process.env.GAJITO_PUBLIC_ORIGIN||'https://firulis.andygarcia.dev'})
+const escapeHtml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+app.get('/api/horoscope',async(req,res)=>res.json(await fetchHoroscope()))
+app.get('/horoscopo',async(req,res)=>{
+ const feed=await fetchHoroscope()
+ const cards=zodiacSigns.map(([id,name,symbol])=>`<article class="card"><div class="grow"><h2>${symbol} ${name}</h2><p>${escapeHtml(feed.headlines[id]||'Horóscopo temporalmente no disponible.')}</p></div></article>`).join('')
+ res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Horóscopo diario · Gajito a gajito</title><link rel="stylesheet" href="/style.css?v=${pageRevision}"><main><a href="/">← Gajito a gajito</a><h1>Horóscopo diario</h1><p>${escapeHtml(feed.date)} · Lectura lúdica.</p><p><a href="${SOURCE}">Horóscopo por Sigastra</a></p>${cards}</main></html>`)
+})
+
 // Lightweight public deployment signal. A restarted container disconnects
 // old streams; reconnecting immediately receives the new revision.
 // Bound connections, and let clients fall back to polling if full.
@@ -164,7 +176,7 @@ app.post('/state',(req,res)=>{
  res.once('finish',()=>tick())
  res.sendStatus(200)
 })
-const send=(sub,payload={title:'Firulis',body:'Avisos activados. Esta es una prueba.'})=>
+const send=(sub,payload={title:'Gajito a gajito',body:'Avisos activados. Esta es una prueba.'})=>
  push.sendNotification(sub,JSON.stringify(payload),{TTL:300,timeout:10000})
 app.post('/push',async(req,res)=>{
  const sub=req.body?.sub

@@ -66,7 +66,7 @@ async function saveHair(form,obj,month){
 function healthGuide(key){
  const sync=data.health
  const updated=sync?.updated?new Date(sync.updated).toLocaleString('es',{timeZone:'Europe/Madrid'}):null
- const header='<p>Usa Atajos para enviar a Firulis la fecha y el total de pasos de hoy. Cada envío sustituye el total del día, incluido el manual. Hora de Madrid.</p>'
+ const header='<p>Usa Atajos para enviar a Gajito a gajito la fecha y el total de pasos de hoy. Cada envío sustituye el total del día, incluido el manual. Hora de Madrid.</p>'
  const instructions=`<ol>
  <li>Abre <b>Atajos</b> en el iPhone y pulsa +. Añade «Buscar muestras de salud», elige <b>Pasos</b> con fecha de inicio de hoy y permite la lectura. Deja el límite desactivado.</li>
  <li>Si usas también un Apple Watch, filtra por una sola fuente. Usa «Calcular estadísticas» para sumar los valores y redondea el resultado a un entero. Comprueba el total con Salud, que puede combinar fuentes de otro modo.</li>

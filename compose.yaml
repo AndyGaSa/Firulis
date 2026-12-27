@@ -6,6 +6,7 @@ services:
       - "127.0.0.1:3147:3000"
     environment:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GAJITO_PUBLIC_ORIGIN: ${GAJITO_PUBLIC_ORIGIN:-https://firulis.andygarcia.dev}
       APP_REVISION: ${APP_REVISION:-local}
       CONTACT: ${CONTACT:?Configura CONTACT}
     volumes:

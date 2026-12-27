@@ -40,14 +40,14 @@ async function finishTour(suggest){
 }
 function installGuide(){
  const share=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H4v13h16V9h-4M12 15V2m-5 5 5-5 5 5"/></svg>`
- modal('Firulis en tu móvil',installed()?'<p>Ya estás usando Firulis como app.</p>':`
+ modal('Gajito a gajito en tu móvil',installed()?'<p>Ya estás usando Gajito a gajito como app.</p>':`
  ${ios()?'':'<p>En Android, abre el menú de Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio».</p>'}
  <h3>En iPhone o iPad</h3>
  <div class="safari" aria-label="Ejemplo de la barra de Safari"><span>‹　›</span><strong>${share} Compartir</strong><span>•••</span></div>
  <ol><li>Abre esta página en Safari y toca <b>Compartir</b>. Si no aparece, abre el menú •••.</li>
  <li>Desliza hacia arriba y pulsa <b>⊞ Añadir a pantalla de inicio</b>.</li>
  <li>Activa «Abrir como app web» si aparece y toca <b>Añadir</b>.</li></ol>
- <p>Entra desde el icono de Firulis. Para recibir avisos en iOS 16.4 o posterior, pulsa la campana y acepta el permiso.</p>
+ <p>Entra desde el icono de Gajito a gajito. Para recibir avisos en iOS 16.4 o posterior, pulsa la campana y acepta el permiso.</p>
  ${btn('close','Entendido','primary full')}`)
 }
 

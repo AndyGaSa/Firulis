@@ -3,21 +3,22 @@ const root=$('#root'),sheet=$('#sheet')
 let prior=0,data,S,tab=0,register=false,busy=false,timer,actionGeneration=0
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
-let date=today()
+let date=today(),horoscopeFeed=null,horoscopeRequestDay=null,horoscopeRetryAt=0,horoscopeLoading=false
 const dt=d=>new Date(d+'T12:00:00Z'), shift=(d,i)=>new Date(+dt(d)+86400000*i).toISOString().slice(0,10)
 const week=d=>Array.from({length:7},(_,i)=>shift(d,i-(dt(d).getUTCDay()+6)%7))
 const fmt=d=>dt(d).toLocaleDateString('es',{day:'numeric',month:'long',timeZone:'UTC'})
 const paths={
  Hoy:'M3 9l9-7 9 7v12h-6v-8H9v8H3Z',
  Actividad:'M2 12h5l4-9 4 18 3-9h4',
- Pelo:'M12 22V10M12 16Q2 16 2 6Q12 6 12 16M12 12Q12 2 22 2Q22 12 12 12',
+ Pelo:'M4 20c4-3 1-7 3-11 1-3 4-5 7-5 4 0 7 3 7 7 0 4-2 7-1 10M9 21c3-4 0-7 2-11 1-2 3-3 5-2M14 21c2-3 1-5 2-9',
+ Skincare:'M12 22V10M12 16Q2 16 2 6Q12 6 12 16M12 12Q12 2 22 2Q22 12 12 12',
  Rutina:'M5 5h16M5 12h16M5 19h16M2 5h.2M2 12h.2M2 19h.2',
  pill:'M4 13l9-9a5 5 0 017 7l-9 9a5 5 0 01-7-7ZM8 9l7 7',
  user:'M16 8a4 4 0 11-8 0 4 4 0 118 0M4 21a8 7 0 0116 0',
  bell:'M3 17h18l-2-4V9a7 7 0 00-14 0v4ZM10 21h4'}
 const icon=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
-const logo='<div class="logo"><img alt="" src="/logo.png">Firulis</div>'
-const homeLogo='<button type="button" class="logo homeLogo" data-a="tab:0" aria-label="Firulis, ir a Hoy"><img alt="" src="/logo.png">Firulis</button>'
+const logo='<div class="logo"><img alt="" src="/logo.png">Gajito a gajito</div>'
+const homeLogo='<button type="button" class="logo homeLogo" data-a="tab:0" aria-label="Gajito a gajito, ir a Hoy"><img alt="" src="/logo.png">Gajito a gajito</button>'
 const btn=(a,t,c='plain')=>`<button type="button" class="${c}" data-a="${a}">${t}</button>`
 const pencil=(action,label)=>`<button type="button" class="editPencil" data-a="${action}" aria-label="${esc(label)}" title="${esc(label)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z"/></svg></button>`
 const bar=r=>`<div class="line"><i style="width:${Math.min(100,r*100)}%"></i></div>`
@@ -55,6 +56,7 @@ async function save(item,photo){
  celebrate(pet.peak-previous.peak)
 }
 function login(){
+ $('#publicHoroscopeCredit').hidden=false
  root.innerHTML=`<div class="login">${logo}
  <div class="welcome"><div><h1>${register?'Crear cuenta':'¡Hola!'}</h1><p>Un día a la vez con Mimo.</p></div>${lemon()}</div>
  <div id="googleLogin"></div><div class="divider" hidden>o usa tu usuario</div>
@@ -125,6 +127,7 @@ function celebrate(levels){
  if(animate)$('#toast').animate([{transform:'translateX(-50%) scale(.6)',opacity:0},{transform:'translateX(-50%) scale(1.09)',offset:.7},{transform:'translateX(-50%) scale(1)'}],380)
 }
 function render(){
+ $('#publicHoroscopeCredit').hidden=true
  const previousMimo=root.querySelector('.portrait .lemon')
  const w=week(date),d=day(date),list=planned(date),count=list.filter(m=>d.taken?.[m.id]).length
  const n=w.filter(active).length,month=date.slice(0,7),hair=S.hair[month]
@@ -134,9 +137,9 @@ function render(){
  const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>
  <div class="card stepsCard">${btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${d.fromHealth?'Salud · ':''}${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span>`,'stepsMain')}</div>`
  if(tab===0){
- const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac)
+ const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac,horoscopeFeed)
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
- ${horoscope?`<small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><h2 class="horoscopeTitle">${esc(horoscope.title)}</h2>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
+ ${horoscope?`<small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><h2 class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</h2><small class="horoscopeCredit"><a href="https://sigastra.com/es/horoscopo-diario" target="_blank" rel="noopener noreferrer">Horóscopo por Sigastra</a></small>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
@@ -144,7 +147,7 @@ function render(){
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
  html+=section('Mis tomas',btn('add','＋ Añadir'))
  html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')),'','editTake:'+m.id,'Editar toma de '+m.name)).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
- html+=card('Pelo','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
+ html+=card('Skincare','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
  }
  if(tab===1){
  const points=score(),progress=levelProgress(points)
@@ -165,6 +168,22 @@ function render(){
  document.querySelector('[data-a="nextMonth"]')?.toggleAttribute('disabled',month>=today().slice(0,7))
  document.querySelectorAll('[data-a^="date:"],[data-a^="editDay:"]').forEach(b=>b.disabled=b.dataset.a.split(':')[1]>today())
  document.querySelector('[data-a="next"]')?.toggleAttribute('disabled',shift(w[0],7)>today())
+ refreshHoroscope()
+}
+async function refreshHoroscope(){
+ if(!S||S.zodiac==='off'||tab!==0||document.hidden||horoscopeLoading)return
+ const day=today()
+ if(horoscopeFeed?.date===day&&horoscopeFeed.available)return
+ if(horoscopeRequestDay===day&&Date.now()<horoscopeRetryAt)return
+ horoscopeRequestDay=day;horoscopeRetryAt=Date.now()+15*60*1000;horoscopeLoading=true
+ try{
+  const response=await fetch('/api/horoscope',{cache:'no-store'})
+  if(!response.ok)throw Error('Unavailable')
+  horoscopeFeed=await response.json()
+ }catch{horoscopeFeed={date:day,available:false}}finally{horoscopeLoading=false}
+ if(!S||S.zodiac==='off'||tab!==0||today()!==day)return
+ const item=dailyHoroscope(day,S.zodiac,horoscopeFeed),title=$('.horoscopeTitle')
+ if(title&&item)title.textContent=item.title||'Horóscopo no disponible'
 }
 let editing
 function medForm(m){
@@ -193,7 +212,7 @@ function quickEdit(){
 }
 function horoscopeForm(){
  const selected=S.zodiac??'tauro'
- modal('Horóscopo de Mimo','<p>Un titular lúdico de inspiración cada día, no una predicción. Elige tu signo o apágalo.</p><label>Signo<select name="zodiac">'+zodiacSigns.map(([id,name,symbol])=>`<option value="${id}" ${selected===id?'selected':''}>${symbol} ${name}</option>`).join('')+`<option value="off" ${selected==='off'?'selected':''}>Sin horóscopo</option></select></label>`,'horoscope')
+ modal('Horóscopo de Mimo','<p>Una lectura lúdica publicada cada día por Sigastra. Elige tu signo o apágala.</p><label>Signo<select name="zodiac">'+zodiacSigns.map(([id,name,symbol])=>`<option value="${id}" ${selected===id?'selected':''}>${symbol} ${name}</option>`).join('')+`<option value="off" ${selected==='off'?'selected':''}>Sin horóscopo</option></select></label>`,'horoscope')
 }
 function takeForm(m){
  if(!m)return
@@ -285,10 +304,10 @@ async function click(a,id){
  case 'hair':return hairForm()
  case 'hairPoint':return selectHairPoint(id)
  case 'horoscope':return horoscopeForm()
- case 'account':return modal(esc(data.name),'<p>Firulis · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('horoscope','Horóscopo de Mimo','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
+ case 'account':return modal(esc(data.name),'<p>Gajito a gajito · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('horoscope','Horóscopo de Mimo','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
  case 'refreshApp':return refreshAppNow()
  case 'logout':await api('logout',{});return location.reload()
- case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Firulis en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
+ case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Gajito a gajito en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
  case 'on':case 'off':return alerts(a==='on')
  }
  render();window.scrollTo(0,0)
@@ -410,7 +429,7 @@ function applyPendingVersion(){
   sessionStorage.setItem('firulis-view',JSON.stringify({tab,date}))
  }catch{}
  status.hidden=false
- status.textContent='Actualizando Firulis…'
+ status.textContent='Actualizando Gajito…'
  reloadForRevision(pendingVersion)
 }
 function reloadForRevision(revision){
@@ -464,7 +483,7 @@ window.addEventListener('offline',stopVersionStream)
 window.addEventListener('pageshow',wakeVersion)
 window.addEventListener('focus',wakeVersion)
 window.addEventListener('pagehide',stopVersionStream)
-setInterval(refresh,5000)
+setInterval(()=>{refresh();refreshHoroscope()},5000)
 setInterval(checkVersion,5000)
 run(load)
 wakeVersion()
