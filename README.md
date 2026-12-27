@@ -4,9 +4,9 @@ Agenda móvil privada inspirada en los flujos de registro de Apple Salud y los o
 
 ## Instalación
 
-Desde la raíz del proyecto crea .env con permisos 600 y dos variables. Usa INVITE con una cadena aleatoria de 32 bytes, y CONTACT con mailto: seguido del correo real del administrador para VAPID. Ejecuta docker compose up -d --build. Publica el puerto local 3147 mediante proxy HTTPS dedicado, sin caché ni registro de cuerpos. Si el proxy corre en Docker usa una red privada compartida hacia firulis:3000. No expongas directamente el puerto. Conserva el volumen firulis_data, que contiene datos de salud en SQLite y claves VAPID. Protege el disco y las copias con cifrado, restringe permisos y usa una copia SQLite consistente. Prueba la restauración.
+Desde la raíz del proyecto crea .env con permisos 600. Configura CONTACT con mailto: seguido del correo real del administrador para VAPID. Ejecuta docker compose up -d --build. Publica el puerto local 3147 mediante proxy HTTPS dedicado, sin caché ni registro de cuerpos. Si el proxy corre en Docker usa una red privada compartida hacia firulis:3000. No expongas directamente el puerto. Conserva el volumen firulis_data, que contiene datos de salud en SQLite y claves VAPID. Protege el disco y las copias con cifrado, restringe permisos y usa una copia SQLite consistente. Prueba la restauración.
 
-La invitación es reutilizable. Rótala después del alta recreando el contenedor sin eliminar el volumen. Las sesiones duran 90 días. Cerrar sesión desactiva los avisos de esa sesión.
+El registro está abierto. Cada usuario tiene su propia agenda. Elimina la antigua variable INVITE al actualizar. Conserva el mismo volumen de datos. Las sesiones duran 90 días. Cerrar sesión desactiva los avisos de esa sesión.
 
 ## iPhone
 
@@ -23,3 +23,15 @@ El servidor programa la próxima toma, revisa los cambios al guardar y comprueba
 ## Licencia
 
 MIT. Consulta LICENSE.
+
+## Inicio de sesión con Google
+
+Crea un cliente OAuth de tipo aplicación web en Google Cloud. Añade el origen HTTPS exacto de la aplicación a los orígenes JavaScript autorizados, sin ruta ni barra final. Configura la audiencia externa y publica la pantalla de consentimiento para uso general. En pruebas, añade las cuentas de prueba.
+
+Configura GOOGLE_CLIENT_ID en el entorno del contenedor y recréalo. Usa solo el ID público del cliente. El flujo de Google Identity Services abre una ventana y devuelve el ID token a una función JavaScript. No requiere secreto de cliente ni URI de redirección. Si omites la variable, queda habilitado el acceso local. El servidor valida el token para ese cliente y requiere correo verificado. El identificador de Google crea una cuenta separada. Si ya tenías una agenda con contraseña, usa ese método para recuperarla.
+
+## Despliegue automático
+
+El receptor del webhook se gestiona fuera del contenedor de la aplicación. Configura en GitHub un evento push en JSON con HTTPS y secreto. El receptor debe validar X-Hub-Signature-256 sobre el cuerpo original antes de procesarlo, comprobar repositorio, evento y refs/heads/main, ignorar eliminaciones y duplicados y serializar despliegues. Comprueba que after sigue siendo el HEAD remoto de main. Nunca ejecutes texto del evento como comando.
+
+Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye la imagen desde ese commit. Pasa el SHA completo como APP_REVISION, conserva el volumen de SQLite, la configuración privada y la red del proxy. GET /healthz responde con ok y revision. Verifica ambos tras desplegar y vuelve a la imagen anterior si falla la comprobación. El secreto del webhook pertenece únicamente al receptor.

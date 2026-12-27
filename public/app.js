@@ -33,7 +33,10 @@ async function api(url,body){
  const r=await fetch('/'+url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
  if(r.status===401&&body){location.reload();throw Error('Sesión caducada')}
  if(r.status===401){sheet.close();login();return null}
- if(!r.ok)throw Error(r.status===409?'Se actualizó en otro dispositivo. Vuelve a intentarlo.':url==='auth'?'Revisa usuario, contraseña o invitación.':'No se pudo guardar. Inténtalo otra vez.')
+ if(r.status===422)throw Error('Ese usuario ya existe. Elige otro o inicia sesión.')
+ if(r.status===429)throw Error('Demasiados intentos. Espera un minuto.')
+ if(url==='auth/google'&&!r.ok)throw Error('No se pudo verificar tu cuenta de Google.')
+ if(!r.ok)throw Error(r.status===409?'Se actualizó en otro dispositivo. Vuelve a intentarlo.':url==='auth'?'Revisa el usuario y la contraseña.':'No se pudo guardar. Inténtalo otra vez.')
  return body?null:r.json()
 }
 async function load(){data=await api('state');if(!data){S=null;return}S=data.state;render()}
@@ -41,7 +44,34 @@ async function save(){
  await api('state',{state:S,rev:data.rev});data.rev++;sheet.close();render();celebrate()
 }
 function login(){
- root.innerHTML=logo+`<div class="login">${hero('<small>TU RUTINA PERSONAL</small><h2>Un día a la vez</h2><small>Tomas, movimiento y cuidados</small>')}<h1>${register?'Crear cuenta':'Bienvenida'}</h1><form id="auth">${field('Usuario','name','','text','autocomplete="username" minlength="2" pattern="[a-zA-Z0-9._\\-]+"')}${field('Contraseña · mínimo 10 caracteres','password','','password','minlength="10" autocomplete="'+(register?'new':'current')+'-password"')}${register?field('Código de invitación','invite','','password'):''}<button class="primary full">${register?'Crear cuenta':'Entrar'}</button>${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form></div>`
+ root.innerHTML=logo+`<div class="login">${hero('<small>TU RUTINA PERSONAL</small><h2>Un día a la vez</h2><small>Tomas, movimiento y cuidados</small>')}<h1>${register?'Crear cuenta':'Bienvenida'}</h1><div id="googleLogin"></div><form id="auth">${field('Usuario','name','','text','autocomplete="username" minlength="2" pattern="[a-zA-Z0-9._\\-]+"')}${field('Contraseña · mínimo 10 caracteres','password','','password','minlength="10" autocomplete="'+(register?'new':'current')+'-password"')}<button class="primary full">${register?'Crear cuenta':'Entrar'}</button>${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form></div>`
+ showGoogle()
+}
+let googleReady
+async function showGoogle(){
+ const container=$('#googleLogin')
+ try{
+  googleReady??=api('providers').then(({google})=>{
+   if(!google)return false
+   return new Promise((resolve,reject)=>{
+    const script=document.createElement('script')
+    script.src='https://accounts.google.com/gsi/client'
+    script.onerror=reject
+    script.onload=()=>{
+     window.google.accounts.id.initialize({client_id:google,callback:({credential})=>run(async()=>{
+      await api('auth/google',{credential})
+      await load()
+     })})
+     resolve(true)
+    }
+    document.head.append(script)
+   })
+  })
+  if(await googleReady && container.isConnected){
+   window.google.accounts.id.renderButton(container,{theme:'outline',size:'large',text:'continue_with',locale:'es',width:Math.min(360,container.clientWidth)})
+  }
+ }catch{container.textContent='Google no está disponible. Puedes usar tu contraseña.'}
+
 }
 const day=d=>S.days[d]||{}
 const active=d=>day(d).sport||day(d).clase

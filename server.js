@@ -3,7 +3,10 @@ const {schedule,notification,interval}=require('./schedule')
 const express=require('express'), crypto=require('node:crypto'), push=require('web-push')
 const {DatabaseSync}=require('node:sqlite')
 const app=express(), db=new DatabaseSync(process.env.DB||'firulis.db')
-if(!process.env.INVITE || process.env.INVITE.length<12) throw Error('INVITE de al menos 12 caracteres')
+const {OAuth2Client}=require('google-auth-library')
+const googleId=process.env.GOOGLE_CLIENT_ID
+const googleClient=new OAuth2Client(googleId)
+const initialState=()=>JSON.stringify({meds:[],days:{},hair:{},steps:8000,goal:3})
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash TEXT,state TEXT,rev INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT,expires INTEGER,sub TEXT);
 CREATE TABLE IF NOT EXISTS config(keys TEXT);
@@ -15,29 +18,49 @@ const {publicKey,privateKey}=JSON.parse(sql('SELECT * FROM config').get().keys)
 push.setVapidDetails(process.env.CONTACT,publicKey,privateKey)
 app.disable('x-powered-by')
 app.use((req,res,next)=>{
- res.set('Cache-Control','no-store').set('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+ res.set('Cache-Control','no-store').set('Content-Security-Policy',"default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-ancestors 'none'; base-uri 'none'")
  next()
 })
 app.use(express.static('public'),express.json({limit:'1mb'}))
 app.use('/auth',require('express-rate-limit').rateLimit({windowMs:60000,limit:20}))
 const hash=(p,s)=>crypto.scryptSync(p,s,64)
 app.post('/auth',(req,res)=>{
- const {name,password,invite,register}=req.body
+ const {name,password,register}=req.body||{}
  if(typeof name!=='string'||!/^[-\w.]{2,40}$/.test(name)||typeof password!=='string'||password.length<10||password.length>200)return res.sendStatus(400)
  const user=sql('SELECT * FROM users WHERE name=?').get(name)
  if(register){
-  if(invite!==process.env.INVITE||user)return res.sendStatus(403)
+  if(user)return res.sendStatus(422)
   const salt=crypto.randomUUID()
-  sql('INSERT INTO users VALUES(?,?,?,0)').run(name,salt+':'+hash(password,salt).toString('hex'),JSON.stringify({meds:[],days:{},hair:{},steps:8000,goal:3}))
+  sql('INSERT INTO users VALUES(?,?,?,0)').run(name,salt+':'+hash(password,salt).toString('hex'),initialState())
  }else{
   const [salt,key]=user?.hash.split(':')||['dummy']
   const h=hash(password,salt)
   if(!user||!crypto.timingSafeEqual(h,Buffer.from(key,'hex')))return res.sendStatus(403)
  }
+ startSession(res,name)
+})
+app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:process.env.APP_REVISION||'local'})})
+app.get('/providers',(req,res)=>res.json({google:googleId||null}))
+app.post('/auth/google',async(req,res)=>{
+ if(!googleId)return res.sendStatus(404)
+ const credential=req.body?.credential
+ if(!req.is('application/json')||typeof credential!=='string'||credential.length>10000)return res.sendStatus(400)
+ let payload
+ try{
+  const ticket=await googleClient.verifyIdToken({idToken:credential,audience:googleId})
+  payload=ticket.getPayload()
+ }catch{return res.sendStatus(403)}
+ if(!payload?.sub||payload.email_verified!==true)return res.sendStatus(403)
+ // A colon is forbidden in local usernames. Never merge accounts by email.
+ const name='google:'+payload.sub
+ sql('INSERT OR IGNORE INTO users VALUES(?,NULL,?,0)').run(name,initialState())
+ startSession(res,name)
+})
+function startSession(res,name){
  const id=crypto.randomUUID(), maxAge=90*86400000
  sql('INSERT INTO sessions VALUES(?,?,?,NULL)').run(id,name,Date.now()+maxAge)
  res.cookie('firulis',id,{httpOnly:true,secure:true,sameSite:'strict',maxAge}).sendStatus(200)
-})
+}
 app.use((req,res,next)=>{
  req.sid=req.headers.cookie?.match(/(?:^|; )firulis=([\w-]+)/)?.[1]||''
  req.user=sql('SELECT * FROM sessions JOIN users USING(name) WHERE id=? AND expires>?').get(req.sid,Date.now())
@@ -46,7 +69,7 @@ app.use((req,res,next)=>{
 })
 app.get('/state',(req,res)=>{
  const {state,name,rev,sub}=req.user
- res.json({state:JSON.parse(state),name,rev,publicKey,alerts:!!sub})
+ res.json({state:JSON.parse(state),name:name.startsWith("google:")?"Cuenta de Google":name,rev,publicKey,alerts:!!sub})
 })
 app.post('/logout',(req,res)=>{
  sql('DELETE FROM sessions WHERE id=?').run(req.sid)
@@ -54,7 +77,7 @@ app.post('/logout',(req,res)=>{
 })
 app.post('/state',(req,res)=>{
  const {state,rev}=req.body
- if(!Array.isArray(state?.meds)||!state.days||!state.hair||state.meds.some(m=>!m||typeof m.name!=='string'||!/^\d\d:\d\d$/.test(m.time)||!Array.isArray(m.week)))return res.sendStatus(400)
+ if(!Array.isArray(state?.meds)||!state.days||!state.hair||state.meds.some(m=>!m||typeof m.name!=='string'||typeof m.dose!=='string'||typeof m.id!=='string'||typeof m.start!=='string'||typeof m.time!=='string'||(m.end!=null&&typeof m.end!=='string')||!/^\d\d:\d\d$/.test(m.time)||!Array.isArray(m.week)))return res.sendStatus(400)
  res.once('finish',()=>tick())
  res.sendStatus(sql('UPDATE users SET state=?,rev=rev+1 WHERE name=? AND rev=?').run(JSON.stringify(state),req.user.name,rev).changes?200:409)
 })
@@ -89,7 +112,8 @@ function tick(now=new Date()){
     console.error('Push fallido',e.statusCode)
    })
  }
- timer=setTimeout(tick,Math.max(1,wake-Date.now()))
+ timer=setTimeout(tick,Math.max(1,wake-Date.now())).unref()
 }
 tick()
-app.listen(3000)
+if(require.main===module)app.listen(3000)
+module.exports=app
