@@ -38,3 +38,17 @@ function wallet(state,previous,action){
  return {peak,coins,owned,wear}
 }
 if(typeof module!=='undefined')module.exports={wallet,routinePoints}
+
+// Count completed days only. Missing today's routine is not a missed day.
+function dirtLevel(state,today){
+ for(let ago=0;ago<=5;ago++){
+  const date=new Date(Date.parse(today)-ago*86400000).toISOString().slice(0,10)
+  const day=state.days[date]||{}
+  if(date===state.joined||day.skin||day.clase||day.sport||day.steps>0||
+     Object.values(day.taken||{}).some(Boolean)||day.hairCare){
+   return ago<=1?0:ago<=3?1:2
+  }
+ }
+ return state.joined||Object.keys(state.days).length?3:0
+}
+if(typeof module!=='undefined')module.exports.dirtLevel=dirtLevel

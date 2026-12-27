@@ -7,7 +7,7 @@ const app=express(), db=new DatabaseSync(process.env.DB||'firulis.db')
 const {OAuth2Client}=require('google-auth-library')
 const googleId=process.env.GOOGLE_CLIENT_ID
 const googleClient=new OAuth2Client(googleId)
-const initialState=()=>JSON.stringify({newAccount:true,meds:[],days:{},hair:{},steps:null,goal:null,hairGoal:null})
+const initialState=()=>JSON.stringify({joined:new Date().toLocaleDateString('sv-SE'),newAccount:true,meds:[],days:{},hair:{},steps:null,goal:null,hairGoal:null})
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash TEXT,state TEXT,rev INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT,expires INTEGER,sub TEXT);
 CREATE TABLE IF NOT EXISTS config(keys TEXT);

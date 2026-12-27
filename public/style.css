@@ -76,3 +76,4 @@ input,textarea{font-size:16px}
 @keyframes floatHeart{0%{transform:translateY(6px);opacity:0}40%{opacity:1}100%{transform:translateY(-13px);opacity:0}}
 @keyframes sprout{50%{rotate:8deg}}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
+.careHint{margin:12px 3px 0;color:#685284}

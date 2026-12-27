@@ -58,6 +58,7 @@ async function saveHair(form,obj,month){
  else if(obj.image.size)photo={month,jpeg:(await form.elements.image.jpeg).split(',')[1]}
  const hasPhoto=photo?!!photo.jpeg:!!old?.photo
  if(!old&&!hasPhoto&&!obj.cm&&!obj.note.trim())throw Error('Añade una foto, una medida o una nota.')
+ ;(S.days[today()]??={}).hairCare=true
  S.hair[month]={cm:obj.cm===''?null:+obj.cm,note:obj.note,photo:hasPhoto}
  await save(undefined,photo)
 }

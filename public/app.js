@@ -16,7 +16,7 @@ const paths={
  user:'M16 8a4 4 0 11-8 0 4 4 0 118 0M4 21a8 7 0 0116 0',
  bell:'M3 17h18l-2-4V9a7 7 0 00-14 0v4ZM10 21h4'}
 const icon=k=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
-const logo='<div class="logo"><img alt="" src="/icon.png">Firulis</div>'
+const logo='<div class="logo"><img alt="" src="/logo.png">Firulis</div>'
 const btn=(a,t,c='plain')=>`<button type="button" class="${c}" data-a="${a}">${t}</button>`
 const bar=r=>`<div class="line"><i style="width:${Math.min(100,r*100)}%"></i></div>`
 const hero=t=>`<section class="hero"><div>${t}</div><svg viewBox="0 0 180 150" preserveAspectRatio="xMaxYMax slice"><circle cx="113" cy="65" r="44" fill="#ffe2a3"/><path fill="#ad9de5" d="M0 150Q130 70 180 85V150"/><path fill="#8875cb" d="M20 150Q130 90 180 120V150"/><g stroke="#44346f" stroke-width="3" fill="none"><path d="M125 160Q140 100 170 76M90 160Q100 120 86 98"/></g>${[[86,96],[166,76],[129,121]].map(([x,y])=>`<g transform="translate(${x} ${y})">${[0,60,120].map(a=>`<ellipse rx="6" ry="17" fill="#fffdf3" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffb547"/></g>`).join('')}</svg></section>`
@@ -100,8 +100,8 @@ const toggle=(a,t,v)=>btn(a,(v?'✓ ':'＋ ')+t,'compact grow '+(v?'done':''))
 function score(){return routinePoints(S)}
 function mood(){
  const d=day(today()),loss=S.pet.peak-1-Math.floor(score()/10)
- if(d.skin||active(today())||(S.steps>0&&d.steps>=S.steps)||planned(today()).some(m=>d.taken?.[m.id]))return 'cheer'
- return loss>1?'low':loss?'sad':'calm'
+ if(d.hairCare||d.skin||active(today())||(S.steps>0&&d.steps>=S.steps)||planned(today()).some(m=>d.taken?.[m.id]))return 'cheer'
+ return loss>1||dirtLevel(S,today())>=2?'low':loss||dirtLevel(S,today())?'sad':'calm'
 }
 function celebrate(levels){
  const points=score(),gain=points-prior,up=Math.floor(points/10)>Math.floor(prior/10)
@@ -125,13 +125,14 @@ function render(){
  if(tab<2)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹<span class="sr">Semana anterior</span>')+btn('today','Hoy')+btn('next','›<span class="sr">Semana siguiente</span>'))+`<div class="week">${w.map((x,i)=>btn('date:'+x,'<small>'+'LMXJVSD'[i]+'</small>'+Number(x.slice(-2)),date===x?'active':'')).join('')}</div>`
  const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>`+btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span><span class="plain">Anotar ›</span>`,'card stepsCard')
  if(tab===0){
- const pts=score(),feeling=mood()
+ const pts=score(),feeling=mood(),dirt=dirtLevel(S,today())
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${1+Math.floor(pts/10)}</small>
  <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · <span class="coin">●</span> '+S.pet.coins,'store')}</div>
- ${btn('pet',lemon(S.pet,feeling)+'<span class="sr">Acariciar al limón</span>','portrait')}</section>
+ ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar al limón</span>','portrait')}</section>
  <div class="level"><div class="row"><b>✦ Nivel ${1+Math.floor(pts/10)}</b><small>${pts%10} / 10 para subir</small></div>${bar(pts%10/10)}</div>`
+ if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
  html+=section('Mis tomas',btn('add','＋ Añadir'))
  html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')))).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
  html+=card('Pelo','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach')

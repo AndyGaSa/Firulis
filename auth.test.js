@@ -72,3 +72,11 @@ test('Level rewards persist and cannot be farmed by undoing a habit',()=>{
  assert.deepEqual(wallet(state,lower),bought)
  assert.deepEqual(wallet(state,bought,'marlon').wear,{})
 })
+
+test('Dirt accumulates after complete inactive days and resets with care',()=>{
+ const {dirtLevel}=require('./public/game')
+ const state={days:{},joined:'2026-02-01'}
+ assert.deepEqual([1,2,3,4,5,6,7].map(n=>dirtLevel(state,'2026-02-0'+n)),[0,0,1,1,2,2,3])
+ state.days['2026-02-07']={steps:120}
+ assert.equal(dirtLevel(state,'2026-02-07'),0)
+})

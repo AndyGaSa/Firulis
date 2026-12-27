@@ -34,7 +34,7 @@ function destination(place){
  }
 }
 function stage(peak){return peak>=6?'Adulto':peak>=3?'Joven':'Bebé'}
-function lemon({peak=1,wear={}}={},feeling='calm'){
+function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  const sad=['low','sad'].includes(feeling)
  const has=key=>Object.values(wear).includes(key)
  const baby=peak<3,adult=peak>=6,night=has('night'),beach=has('beach')
@@ -81,6 +81,14 @@ function lemon({peak=1,wear={}}={},feeling='calm'){
  <g fill="#e2b712" stroke="none"><circle cx="26" cy="-24" r="2.8"/><circle cx="20" cy="-29" r="1.7"/><circle cx="12" cy="33" r="2.5"/><circle cx="19" cy="29" r="1.7"/></g>
  <g class="leaf"><path fill="#935a44" d="M-2-49L-8-64L1-65L3-49Z"/><path fill="#72df56" d="M2-49Q13-79 45-72Q38-45 2-49Z"/><path d="M4-50Q18-61 36-67" stroke-width="2.4" fill="none"/></g>
  </g>
+ ${baby?`<g class="diaper" stroke-width="2.6">
+ <path fill="#fffdf8" d="M-43 15Q-7 27 35 19Q35 36 21 41Q14 42 8 47Q2 51-10 48Q-18 44-27 43Q-41 39-43 15Z"/>
+ <path fill="#d2e7fa" d="M-43 15Q-8 26 35 19L34 26Q-8 34-42 22Z"/>
+ <path d="M-34 39Q-20 35-13 47M8 46Q13 35 24 39" stroke="#91b8db" stroke-width="2" fill="none"/>
+ <path d="M-40 23L-26 26L-28 32L-39 30ZM32 26L20 28L21 34L31 32Z" stroke="#5b6584" stroke-width="1.6" fill="#abd8ff"/>
+ <path d="M-5 41C-16 34-8 30-5 34C-2 30 6 34-5 41" fill="#f297a8" stroke="none"/>
+ </g>`:''}
+ ${dirt?grime(dirt):''}
  <g transform="translate(-6 -3) rotate(7)">
  <g class="face">
  <g class="blink"><g class="eyeL">${eye(-9)}</g><g class="eyeR">${eye(7)}</g></g>
@@ -107,7 +115,7 @@ function shop(preview){
  const look=chosen?{...pet,wear:{...pet.wear,[slot]:preview}}:pet
  const equipped=pet.wear[slot]===preview,owned=pet.owned.includes(preview)
  const action=owned?(equipped?'Quitar':'Equipar'):'Comprar · '+chosen?.[2]+' monedas'
- modal('Tienda del limón',`<div class="scene">${lemon(look,preview?'calm':mood())}</div>
+ modal('Tienda del limón',`<div class="scene">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()))}</div>
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">● ${pet.coins} monedas</b></div>
  <small>+10 monedas por cada nivel nuevo. Joven en el 3 y adulto en el 6. Si bajas de nivel, tu limón se entristece. Un cuidado de hoy lo anima. Conservas tus compras.</small>
  ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${!owned&&pet.coins<chosen[2]?'<small>Faltan '+(chosen[2]-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<p>Prueba cualquier artículo. Solo gastarás monedas al comprarlo.</p>'}
@@ -145,3 +153,11 @@ function idle(){
  setTimeout(idle,2100+Math.random()*1800)
 }
 if(typeof document!=='undefined')setTimeout(idle,3000)
+
+function grime(level){
+ const patches=[[-30,-14,1],[24,9,.85],[8,-30,1.15],[-25,12,.6],[31,-11,.7],[-13,-28,.5]]
+ return '<g class="grime" stroke="none" fill="#88502e" opacity=".77">'+
+ patches.slice(0,level*2).map(([x,y,size],i)=>`<g transform="translate(${x} ${y}) rotate(${i*57}) scale(${size})">
+ <path d="M-7 1Q-9-5-4-5Q-1-10 3-5Q10-6 7 0Q10 5 4 5Q2 9-2 5Q-8 7-7 1Z"/>
+ <circle cx="7" cy="-9" r="2"/><circle cx="-5" cy="9" r="1.6"/></g>`).join('')+'</g>'
+}
