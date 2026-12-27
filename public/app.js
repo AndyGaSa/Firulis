@@ -139,7 +139,7 @@ function render(){
  if(tab===0){
  const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac,horoscopeFeed)
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
- ${horoscope?`<small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><h2 class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</h2><small class="horoscopeCredit"><a href="https://sigastra.com/es/horoscopo-diario" target="_blank" rel="noopener noreferrer">Horóscopo por Sigastra</a></small>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
+ ${horoscope?`<small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><h2 class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</h2>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
@@ -163,6 +163,7 @@ function render(){
  }).join('')
  }
  if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+(S.meds.length?'':hero('<small>PARA EMPEZAR</small><h2>Tu primera toma</h2>'+btn('add','＋ Añadir','primary'))+card('bell','Avisos en el móvil','Elige la hora en cada toma y activa la campana.','','mint'))+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),'','','edit:'+m.id,'Editar pauta de '+m.name)).join('')+btn('alerts','Gestionar avisos','full')
+ if(tab===0&&S.zodiac!=='off')html+='<footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a></footer>'
  root.innerHTML=html+'<nav>'+names.map((k,i)=>btn('tab:'+i,icon(k)+k,i===tab?'current':'')).join('')+'</nav>'
  continueMimoFace(previousMimo,root.querySelector('.portrait .lemon'))
  document.querySelector('[data-a="nextMonth"]')?.toggleAttribute('disabled',month>=today().slice(0,7))
@@ -173,7 +174,7 @@ function render(){
 async function refreshHoroscope(){
  if(!S||S.zodiac==='off'||tab!==0||document.hidden||horoscopeLoading)return
  const day=today()
- if(horoscopeFeed?.date===day&&horoscopeFeed.available)return
+ if(dailyHoroscope(day,S.zodiac,horoscopeFeed)?.title)return
  if(horoscopeRequestDay===day&&Date.now()<horoscopeRetryAt)return
  horoscopeRequestDay=day;horoscopeRetryAt=Date.now()+15*60*1000;horoscopeLoading=true
  try{
@@ -212,7 +213,7 @@ function quickEdit(){
 }
 function horoscopeForm(){
  const selected=S.zodiac??'tauro'
- modal('Horóscopo de Mimo','<p>Una lectura lúdica publicada cada día por Sigastra. Elige tu signo o apágala.</p><label>Signo<select name="zodiac">'+zodiacSigns.map(([id,name,symbol])=>`<option value="${id}" ${selected===id?'selected':''}>${symbol} ${name}</option>`).join('')+`<option value="off" ${selected==='off'?'selected':''}>Sin horóscopo</option></select></label>`,'horoscope')
+ modal('Horóscopo de Mimo','<p>Una lectura lúdica publicada cada día por CosmyDay y traducida automáticamente. Elige tu signo o apágala.</p><label>Signo<select name="zodiac">'+zodiacSigns.map(([id,name,symbol])=>`<option value="${id}" ${selected===id?'selected':''}>${symbol} ${name}</option>`).join('')+`<option value="off" ${selected==='off'?'selected':''}>Sin horóscopo</option></select></label>`,'horoscope')
 }
 function takeForm(m){
  if(!m)return
@@ -329,6 +330,11 @@ async function submit(form){
   S.goal=+obj.goal||null
   S.hairGoal=+obj.hairGoal||null
   if(form.id==='firstGoals'){
+   if(obj.birthday){
+    const sign=zodiacFromBirthday(obj.birthday,today())
+    if(!sign)throw Error('Revisa la fecha de nacimiento.')
+    S.zodiac=sign
+   }
    await api('state',{state:S,rev:data.rev})
    data.rev++
    return tour(0)

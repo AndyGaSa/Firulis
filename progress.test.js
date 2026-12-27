@@ -54,24 +54,45 @@ test('Daily horoscope uses current API headlines and respects sign/off',()=>{
   assert.equal(value.title,'Titular '+id)
  }
 })
-test('Daily provider validates date and uses one cached request, not one per user',async()=>{
+test('Daily provider checks date, rejects duplicated readings and caches all translated signs',async()=>{
  const {makeProvider,normalize,names}=require('./horoscope-provider')
- let now=new Date('2026-12-27T12:00:00Z'),calls=0,broken=false
- const payload=date=>({date,lang:'es',full:false,items:names.map(sign=>({sign,text:'Un día de calma. Segundo fragmento.'}))})
- const provider=makeProvider({now:()=>now,fetcher:async(url,options)=>{
-  calls++
-  assert.equal(url,'https://sigastra.com/api/v1/daily?lang=es')
-  assert.match(options.headers.Referer,/\/horoscopo$/)
-  if(broken)throw Error('offline')
-  return {ok:true,json:async()=>payload(now.toISOString().slice(0,10))}
+ let now=new Date('2026-12-27T12:00:00Z'),calls=0,translations=0,broken=false,stored
+ const payload=date=>({date,horoscopes:Object.fromEntries(names.map(sign=>[sign,{content:'Overview: Be gentle with yourself today, '+sign+'. Next sentence.'}]))})
+ const provider=makeProvider({now:()=>now,read:()=>stored,write:value=>stored=value,fetcher:async(url)=>{
+  if(url==='https://api.cosmyday.com/content/daily'){
+   calls++;if(broken)throw Error('offline')
+   return {ok:true,json:async()=>payload(now.toISOString().slice(0,10))}
+  }
+  const link=new URL(url)
+  assert.equal(link.hostname,'api.mymemory.translated.net')
+  assert.equal(link.searchParams.get('langpair'),'en|es')
+  translations++
+  return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:link.searchParams.get('q').replace('Be gentle','Sé amable')}})}
  }})
  const [a,b]=await Promise.all([provider(),provider()])
- assert.equal(calls,1);assert.deepEqual(a,b);assert.equal(a.headlines.tauro,'Un día de calma.')
+ assert.equal(calls,1);assert.equal(translations,12);assert.deepEqual(a,b);assert.equal(a.headlines.tauro,'Sé amable with yourself today, Taurus.')
+ assert.equal(new Set(Object.values(a.headlines)).size,12)
  assert.equal((await provider()).available,true);assert.equal(calls,1)
+ const restarted=makeProvider({now:()=>now,read:()=>stored,fetcher:()=>{throw Error('Must use stored cache')}})
+ assert.deepEqual(await restarted(),a)
  now=new Date('2026-12-28T12:00:00Z');broken=true
  assert.equal((await provider()).available,false);assert.equal(calls,2)
  assert.equal((await provider()).available,false);assert.equal(calls,2)
  now=new Date('2026-12-28T12:16:00Z');broken=false
  assert.equal((await provider()).date,'2026-12-28');assert.equal(calls,3)
  assert.throws(()=>normalize(payload('2026-12-27'),'2026-12-28'))
+ const duplicate=payload('2026-12-28')
+ for(const entry of Object.values(duplicate.horoscopes))entry.content='Overview: Exactly the same text for every sign.'
+ assert.throws(()=>normalize(duplicate,'2026-12-28'))
+})
+
+test('Birthday is converted to the tropical zodiac sign locally at month boundaries',()=>{
+ const {zodiacFromBirthday}=require('./public/horoscope')
+ const dates=[['01-19','capricornio'],['01-20','acuario'],['02-18','acuario'],['02-19','piscis'],['03-20','piscis'],['03-21','aries'],['04-19','aries'],['04-20','tauro'],['05-20','tauro'],['05-21','geminis'],['06-20','geminis'],['06-21','cancer'],['07-22','cancer'],['07-23','leo'],['08-22','leo'],['08-23','virgo'],['09-22','virgo'],['09-23','libra'],['10-22','libra'],['10-23','escorpio'],['11-21','escorpio'],['11-22','sagitario'],['12-21','sagitario'],['12-22','capricornio']]
+ for(const [date,sign] of dates)assert.equal(zodiacFromBirthday('2000-'+date),sign,date)
+ assert.equal(zodiacFromBirthday('2000-02-29'),'piscis')
+ assert.equal(zodiacFromBirthday('2001-02-29'),null)
+ assert.equal(zodiacFromBirthday('2000-13-01'),null)
+ assert.equal(zodiacFromBirthday(''),null)
+ assert.equal(zodiacFromBirthday('2030-01-01','2026-12-27'),null)
 })

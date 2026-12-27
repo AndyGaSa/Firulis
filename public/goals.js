@@ -4,6 +4,7 @@ function targetInput(label,key,value,max,decimal=false){
 function goals(first=false){
  modal(first?'¿Qué te propones?':'Mis metas',
  '<p>Elige lo que quieras seguir. Puedes dejar campos en blanco y cambiarlos cuando quieras.</p>'+
+ (first?`<label>Fecha de nacimiento (opcional)<input type="date" name="birthday" autocomplete="bday" min="1900-01-01" max="${today()}"></label><small id="birthdaySign">Para tu horóscopo diario. Solo guardamos el signo, no la fecha.</small>`:'')+
  targetInput('Pasos al día','steps',S.steps,200000)+
  targetInput('Días de ejercicio a la semana','goal',S.goal,7)+
  targetInput('Longitud deseada del pelo (cm)','hairGoal',S.hairGoal,500,true),
@@ -11,6 +12,11 @@ function goals(first=false){
  if(first){
   sheet.querySelector('[data-a=close]').textContent='Omitir'
   sheet.querySelector('.primary').textContent='Continuar'
+  const birthday=sheet.querySelector('[name=birthday]')
+  birthday.addEventListener('input',()=>{
+   const sign=zodiacSigns.find(([id])=>id===zodiacFromBirthday(birthday.value,today()))
+   $('#birthdaySign').textContent=sign?`${sign[2]} ${sign[1]} · Solo guardamos el signo, no tu fecha.`:'Para tu horóscopo diario. Solo guardamos el signo, no la fecha.'
+  })
  }
 }
 function stepForm(){

@@ -7,7 +7,7 @@ const app=express(), db=new DatabaseSync(process.env.DB||'firulis.db')
 const {OAuth2Client}=require('google-auth-library')
 const googleId=process.env.GOOGLE_CLIENT_ID
 const googleClient=new OAuth2Client(googleId)
-const initialState=()=>JSON.stringify({joined:new Date().toLocaleDateString('sv-SE'),newAccount:true,meds:[],days:{},hair:{},steps:null,goal:null,hairGoal:null})
+const initialState=()=>JSON.stringify({joined:new Date().toLocaleDateString('sv-SE'),newAccount:true,zodiac:"off",meds:[],days:{},hair:{},steps:null,goal:null,hairGoal:null})
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash TEXT,state TEXT,rev INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT,expires INTEGER,sub TEXT);
 CREATE TABLE IF NOT EXISTS config(keys TEXT);
@@ -49,13 +49,17 @@ app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:
 // Public daily headlines are shared by all accounts; no account or health data goes upstream.
 const {makeProvider,SOURCE}=require('./horoscope-provider')
 const {zodiacSigns}=require('./public/horoscope')
-const fetchHoroscope=makeProvider({origin:process.env.GAJITO_PUBLIC_ORIGIN||'https://firulis.andygarcia.dev'})
+db.exec('CREATE TABLE IF NOT EXISTS horoscope_cache(date TEXT PRIMARY KEY, payload TEXT NOT NULL)')
+const fetchHoroscope=makeProvider({
+ read:date=>{try{return JSON.parse(sql('SELECT payload FROM horoscope_cache WHERE date=?').get(date)?.payload||'null')}catch{return null}},
+ write:feed=>{sql('INSERT OR REPLACE INTO horoscope_cache VALUES(?,?)').run(feed.date,JSON.stringify(feed));sql('DELETE FROM horoscope_cache WHERE date<?').run(feed.date)}
+})
 const escapeHtml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 app.get('/api/horoscope',async(req,res)=>res.json(await fetchHoroscope()))
 app.get('/horoscopo',async(req,res)=>{
  const feed=await fetchHoroscope()
  const cards=zodiacSigns.map(([id,name,symbol])=>`<article class="card"><div class="grow"><h2>${symbol} ${name}</h2><p>${escapeHtml(feed.headlines[id]||'Horóscopo temporalmente no disponible.')}</p></div></article>`).join('')
- res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Horóscopo diario · Gajito a gajito</title><link rel="stylesheet" href="/style.css?v=${pageRevision}"><main><a href="/">← Gajito a gajito</a><h1>Horóscopo diario</h1><p>${escapeHtml(feed.date)} · Lectura lúdica.</p><p><a href="${SOURCE}">Horóscopo por Sigastra</a></p>${cards}</main></html>`)
+ res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Horóscopo diario · Gajito a gajito</title><link rel="stylesheet" href="/style.css?v=${pageRevision}"><main><a href="/">← Gajito a gajito</a><h1>Horóscopo diario</h1><p>${escapeHtml(feed.date)} · Lectura lúdica, traducción automática.</p><p><a href="${SOURCE}">Horóscopo por CosmyDay</a></p>${cards}</main></html>`)
 })
 
 // Lightweight public deployment signal. A restarted container disconnects
