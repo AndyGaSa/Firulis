@@ -139,12 +139,13 @@ function render(){
  if(tab===0){
  const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac,horoscopeFeed)
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
- ${horoscope?`<button type="button" class="horoscopeRead" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><span class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</span><small class="horoscopeMore">Leer más ›</small></button>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
+ <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
  <div class="level"><div class="row"><b>✦ Nivel ${progress.level}</b><small>${progress.progress} / ${progress.needed} para subir</small></div>${bar(progress.fraction)}</div>`
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
+ if(horoscope)html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
  html+=section('Mis tomas',btn('add','＋ Añadir'))
  html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')),'','editTake:'+m.id,'Editar toma de '+m.name)).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
  html+=card('Skincare','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
