@@ -43,7 +43,7 @@ async function api(url,body){
  return body&&url!=='steps/link'?null:r.json()
 }
 async function load(){data=await api('state');if(!data){S=null;return}S=data.state;render();if(S.newAccount)goals(true)}
-async function save(item,photo){
+async function save(item,photo,gesture){
  const previous=S.pet
  const pet=wallet(S,previous,item)
  const justEquipped=items[item]?.[0]==='Emociones'&&selectedFaces(pet).includes(item)&&!selectedFaces(previous).includes(item)?item:null
@@ -58,12 +58,12 @@ async function save(item,photo){
   if(svg){applyFace(svg,justEquipped);svg.dataset.nextFace=Date.now()+FACE_INTERVAL}
  }
  if(item)return shop(null,null,false,justEquipped)
- celebrate(pet.peak-previous.peak)
+ celebrate(pet.peak-previous.peak,gesture)
 }
 function login(){
  $('#publicHoroscopeCredit').hidden=false
  root.innerHTML=`<div class="login">${logo}
- <div class="welcome"><div><h1>${register?'Crear cuenta':'¡Hola!'}</h1><p>Un día a la vez con Mimo.</p></div>${lemon()}</div>
+ <div class="welcome ${companionBackground({})}"><div><h1>${register?'Crear cuenta':'¡Hola!'}</h1><p>Un día a la vez con Mimo.</p></div>${lemon()}</div>
  <div id="googleLogin"></div><div class="divider" hidden>o usa tu usuario</div>
  <form id="auth">${field('Usuario','name','','text','autocomplete="username" autocapitalize="none" minlength="2" maxlength="40" pattern="[a-zA-Z0-9._\\-]+"')}
  <label for="pw">Contraseña${register?' · mínimo 7 caracteres':''}</label>
@@ -72,6 +72,7 @@ function login(){
  <button class="primary full">${register?'Crear cuenta':'Entrar'}</button>
  ${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form>
  <p class="privacy"><a href="/privacy.html">Política de privacidad</a></p></div>`
+ mountMimo(root.querySelector('.welcome .lemon'))
  showGoogle()
 }
 let googleReady
@@ -134,11 +135,11 @@ function refreshMimoClock(){
  if(heading)heading.textContent=info.heading
  refreshSceneBackground(svg,now)
 }
-function celebrate(levels){
+function celebrate(levels,gesture){
  const points=score(),gain=points-prior,now=levelProgress(points),before=levelProgress(prior),up=now.level>before.level
  const line=$('.level i')||$('.hero i')
  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
- if(gain>0)emote($('.portrait .lemon'),'reward')
+ if(gain>0)emote($('.portrait .lemon'),up?'level':gesture||'reward')
  if(gain>0&&line&&animate){
   const frames=[{width:before.fraction*100+'%'}]
   if(up)frames.push({width:'100%',offset:.55},{width:'0%',offset:.56})
@@ -368,8 +369,8 @@ async function click(a,id){
  const log=d().taken??={}
  if(log[id]){if(!confirm('¿Deshacer el registro de esta toma?'))return;delete log[id]}
  else log[id]=date===today()?new Date().toLocaleTimeString('es',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}):'sin hora'
- return save()}
- case 'skin':case 'clase':case 'sport':d()[a]=!d()[a];return save()
+ return save(undefined,undefined,'take')}
+ case 'skin':case 'clase':case 'sport':d()[a]=!d()[a];return save(undefined,undefined,a)
  case 'goals':return goals()
  case 'steps':return stepForm()
  case 'health':return healthGuide()

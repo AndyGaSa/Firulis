@@ -20,18 +20,6 @@
 .scene{border-radius:22px;overflow:hidden;margin:0 auto 10px;max-width:300px}
 .cash{color:#845411;background:#fff0bf;border-radius:22px;padding:8px 12px;font-size:14px}
 .goods{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.goods button{padding:10px;font-size:15px}.goods small{font-size:12px;color:inherit;font-weight:400}.selection{margin:12px 0}
-.lemon .bob{animation:breathe 3s ease-in-out infinite}.lemon .blink{animation:blink 4s infinite}
-.lemon .puppy{animation:walk 7s ease-in-out infinite}.lemon .tail{transform-origin:15px 6px;animation:wag .28s infinite alternate}
-.lemon .wave{animation:wave 1.4s ease-in-out alternate infinite}
-.lemon.cheer .bob{animation:hop 1s ease-in-out 2}
-.lemon:is(.sad,.low) .bob{animation:sigh 5s infinite}.lemon:is(.sad,.low) .leaf{transform-origin:1px -49px;transform:rotate(42deg)}.lemon.low .bob{filter:saturate(.6)}
-@keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}
-@keyframes breathe{50%{transform:translateY(-3px) rotate(2deg)}}
-@keyframes sigh{0%,100%{transform:translateY(4px) rotate(-6deg)}50%{transform:translateY(1px) rotate(-3deg)}}
-@keyframes hop{35%{transform:translateY(-12px) rotate(5deg)}70%{transform:translateY(0) rotate(-3deg)}}
-@keyframes walk{0%,100%{transform:translateX(26px)}50%{transform:translate(-135px,4px)}}
-@keyframes wag{to{transform:rotate(-35deg)}}@keyframes wave{from{transform:skewY(-5deg)}to{transform:skewY(7deg) scaleX(.85)}}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
 .tour{margin:auto auto calc(92px + env(safe-area-inset-bottom));box-shadow:0 10px 40px #35304c30;max-height:62dvh;padding-top:10px}
 .tour::backdrop{background:#211b3c28}.tour .line{margin:0 0 18px}.tour p,li{font-size:15px;line-height:1.55}.tour h2{margin-bottom:4px}
 .safari{display:flex;align-items:center;justify-content:space-around;color:#1262b5;margin:20px auto;background:#eef3fb;border-radius:20px;padding:12px}
@@ -51,34 +39,7 @@ input,textarea{font-size:16px}
 .sample .lemon *{animation:none!important}
 .goods button{font-size:14px}.goods small{font-weight:500}
 .companion.alcala{background:#ffdfc7}.companion.bcn{background:#b5e3fa}.companion.rio{background:#a6e9ff}.companion.tigre{background:#ffdfab}
-.lemon .glove{animation:hello 3.8s ease-in-out infinite}
-@keyframes hello{0%,55%,100%{rotate:0deg}65%,85%{rotate:6deg}75%,95%{rotate:-2deg}}
-@media(prefers-reduced-motion:reduce){.lemon .glove{animation:none}}
-.lemon :is(.tongue,.grin,.gasp,.frown,.winkLine,.joyEyes,.rosy,.affection){opacity:0}
-.lemon :is(.face,.mouth,.tongue,.affection,.blink,.leaf,.eyeR){transition:opacity .15s,translate .35s,rotate .35s,scale .25s}
-.lemon .tongue{transform-origin:3px 17px;scale:.06}
-.lemon[data-emote=play] .tongue{opacity:1;scale:1;animation:lick 1.65s ease-in-out infinite}
-.lemon:is([data-emote=play],[data-emote=giggle],[data-emote=delight]) .grin{opacity:1}
-.lemon[data-emote=wink] .eyeR,.lemon:is([data-emote=giggle],[data-emote=delight]) .blink{opacity:0}
-.lemon[data-emote=wink] .winkLine,.lemon:is([data-emote=giggle],[data-emote=delight]) :is(.joyEyes,.rosy){opacity:1}
-.lemon:is([data-emote=giggle],[data-emote=delight]) .face{animation:chuckle .42s ease-in-out 4}
-.lemon:is([data-emote=delight],[data-emote=kiss]) .affection{opacity:1;animation:floatHeart 1.2s ease-out infinite}
-.lemon:is([data-emote=kiss],[data-emote=surprise],[data-emote=sniff]) .gasp{opacity:1}
-.lemon:is([data-emote=kiss],[data-emote=surprise],[data-emote=sniff],[data-emote=sigh]) .smile{opacity:0}
-.lemon[data-emote=sigh] .frown{opacity:1}
-.lemon[data-emote=sniff] .face{translate:0 4px;rotate:-6deg}
-.lemon[data-emote=look] .face{translate:8px -3px;rotate:-8deg}
-.lemon[data-emote=surprise] .face{translate:-3px -4px;scale:1.08}
-.lemon[data-emote=wink] .face{rotate:9deg}
-.lemon:not(.sad,.low) .leaf{transform-origin:0 -49px;animation:sprout 3.2s ease-in-out infinite}
-@keyframes lick{0%,100%{transform:rotate(0) scale(.8)}40%{transform:rotate(18deg) scale(1.13)}75%{transform:rotate(-9deg) scale(1)}}
-@keyframes chuckle{50%{transform:translateY(-3px) rotate(-5deg)}}
-@keyframes floatHeart{0%{transform:translateY(6px);opacity:0}40%{opacity:1}100%{transform:translateY(-13px);opacity:0}}
-@keyframes sprout{50%{rotate:8deg}}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
 .careHint{margin:12px 3px 0;color:#685284}
-.lemon .rosy{opacity:.55}
-.lemon:is(.sad,.low) .rosy{opacity:0}
 .boutique .scene{max-width:260px;margin:10px auto}
 .boutique .shopTip{text-align:center;font-size:13px;margin:10px 0}
 .categories{display:flex;padding:4px;background:#f4f1fb;border-radius:20px;margin:14px 0}
@@ -100,125 +61,14 @@ input,textarea{font-size:16px}
 .goods .coinArt{width:16px;height:16px}
 .store,.cash{display:inline-flex;align-items:center;gap:4px}
 .store{background:#644d94}
-.lemon .tongue,.lemon .sprout,.lemon .handLeft,.lemon .handRight,.lemon .toe,.lemon .watch,.lemon .dogTurn,.lemon .dogHead{transform-origin:0 0}
-.lemon .sprout{animation:rustle 4s ease-in-out infinite}
-.lemon .bob{transform-origin:0 40px;animation:softBreath 3.6s ease-in-out infinite}
-.lemon.cheer .bob{animation:hop .85s ease-in-out 2,softBreath 3.6s 1.7s ease-in-out infinite}
-.lemon .handRight{animation:pawHello 5s ease-in-out infinite}
-.lemon[data-emote=delight] .handLeft{animation:pawHello .6s 3}
-.lemon:is([data-emote=giggle],[data-emote=delight]) .toe{animation:tippy .36s ease-in-out alternate 5}
-.lemon .puppy{animation:stroll 18s linear infinite}
-.lemon .dogTurn{animation:turnDog 18s steps(1,end) infinite}
-.lemon .haunch{transform-origin:-3px 14px;animation:sitDown 18s ease-in-out infinite}
-.lemon .dogHead{animation:tiltHead 18s ease-in-out infinite}
-.lemon .paw{animation:trot .42s ease-in-out infinite alternate}
-.lemon .stride1{animation-delay:-.42s}
-@keyframes softBreath{50%{transform:scale(1.012,.975)}}
-@keyframes rustle{50%{transform:rotate(6deg)}}
-@keyframes pawHello{0%,62%,100%{transform:rotate(0)}70%,86%{transform:rotate(-8deg)}78%,94%{transform:rotate(6deg)}}
-@keyframes tippy{to{transform:translateY(-3px) rotate(8deg)}}
-@keyframes stroll{
- 0%,13%{transform:translateX(10px)}
- 35%,47%{transform:translateX(-158px)}
- 57%,64%{transform:translateX(-252px)}
- 78%,84%{transform:translateX(-159px)}
- 100%{transform:translateX(10px)}
-}
-@keyframes turnDog{0%,100%{transform:scaleX(1)}60%{transform:scaleX(-1)}}
-@keyframes sitDown{0%,10%,37%,46%,80%,83%{transform:scale(.78,.89) rotate(14deg)}13%,35%,48%,78%,85%,99%{transform:none}}
-@keyframes tiltHead{0%,10%,37%,46%,80%,83%{transform:rotate(-12deg) translateY(-2px)}13%,35%,48%,78%,85%,99%{transform:none}}
-@keyframes trot{to{translate:0 -1.7px}}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
-.lemon .sleepEyes,.lemon[data-emote=sleepy] .blink{opacity:0}
-.lemon[data-emote=sleepy] .sleepEyes{opacity:1}
-.lemon[data-emote=sleepy] .face{translate:0 2px}
-.lemon .affection{transform-origin:0 0;translate:58px -32px;scale:.7;transform:none}
-.lemon .puppy .paw{animation:trotSteps 18s linear infinite}
-.lemon .puppy .stride1{animation-direction:normal;--lift:2px}
-@keyframes trotSteps{
- 0%,13%,35%,48%,57%,64%,78%,84%,100%{translate:0 0}
- 14%,18%,22%,26%,30%,34%,49%,53%,56%,65%,69%,73%,77%,85%,89%,93%,97%{translate:0 var(--lift,-2px)}
- 16%,20%,24%,28%,32%,51%,55%,67%,71%,75%,87%,91%,95%,99%{translate:0 0}
-}
-/* Marlon's greeting and walk share the same 18s timeline. */
-.lemon .littleFlag{transform-origin:0 0;animation:flagRest 9s ease-in-out infinite}
-.lemon .wave{transform-origin:1px -51px;animation:softWave 2.6s ease-in-out infinite alternate}
-@keyframes softWave{from{transform:skewY(-3deg)}to{transform:skewY(4deg) scaleX(.94)}}
-@keyframes flagRest{0%,100%,30%{transform:rotate(-4deg)}55%,76%{transform:rotate(11deg) translateY(3px)}}
-.lemon .cuddle{opacity:0;transform-origin:43px 48px;animation:lapTime 18s ease-in-out infinite}
-.lemon.withDog .freePaw{animation:makeRoom 18s ease-in-out infinite;transform-origin:28px 25px}
-.lemon.withDog .puppy{animation:stroll 18s linear infinite,walkVisible 18s ease-in-out infinite}
-.lemon .nuzzle{transform-origin:-6px 0;animation:nuzzle 2.2s ease-in-out infinite}
-.lemon .wagTip{transform-origin:17px 18px;animation:wag .44s ease-in-out infinite alternate}
-.lemon .hugHeart{animation:heartBeat 1.4s ease-in-out infinite}
-.lemon .hugPaw{transform-origin:62px 25px;animation:pat 1.7s ease-in-out infinite}
-@keyframes lapTime{0%,15%,100%{opacity:1;transform:none}19%,94%{opacity:0;transform:translate(31px,0) scale(.9)}}
-@keyframes walkVisible{0%,16%,97%,100%{opacity:0}19%,94%{opacity:1}}
-@keyframes makeRoom{0%,17%,96%,100%{opacity:0;transform:scale(.7) rotate(25deg)}21%,92%{opacity:1;transform:none}}
-@keyframes nuzzle{0%,100%{transform:rotate(-6deg)}50%{transform:translate(-3px,1px) rotate(-17deg)}}
-@keyframes heartBeat{50%{transform:translateY(-3px) scale(.82)}}
-@keyframes pat{50%{transform:rotate(8deg)}}
-.flagPreview .lemon.withDog .cuddle{display:none}
-.flagPreview .lemon.withDog .freePaw{animation:none}.flagPreview .lemon.withDog .puppy{animation:stroll 18s linear infinite}
 .sample .lemon .cuddle{opacity:1}
 .sample .lemon.withDog :is(.puppy,.freePaw){opacity:0}
-@media(prefers-reduced-motion:reduce){
- .lemon.withDog .cuddle{opacity:1}
- .lemon.withDog :is(.puppy,.freePaw){opacity:0}
- .flagPreview .lemon.withDog :is(.puppy,.freePaw){opacity:1}
-}
-.lemon.withDog .watch{animation:dogGaze 18s linear infinite}
-@keyframes dogGaze{
- 0%,15%,100%{transform:translate(-3px,-6px) rotate(5deg)}
- 19%{transform:translate(6px,-1px)}
- 35%,57%,73%,84%{transform:translate(-6px,1px) rotate(4deg)}
- 64%,69%{transform:none}
- 94%{transform:translate(6px,-1px)}
-}
-/* Move the entire baby around the contact point of its feet. */
-.lemon .lively{transform-origin:0 45px}
-.lemon.baby .lively{animation:babyBounce 4.2s ease-in-out infinite}
-.lemon.baby:is(.low,.sad) .lively{animation:sway 4.2s ease-in-out infinite}
-.lemon.baby .handLeft{animation:littleHands 2.4s ease-in-out infinite}
-.lemon.baby .feet .toe{animation:toeTap 2.4s ease-in-out infinite}
-.lemon.baby .feet g+g .toe{animation-delay:-1.2s}
-.lemon.baby .sprout{animation:rustle 1.65s ease-in-out infinite}
-@keyframes babyBounce{
- 0%,100%{transform:rotate(-3deg)}
- 22%{transform:rotate(4deg) translateY(-4px)}
- 39%,60%{transform:scale(1.05,.94)}
- 49%{transform:translateY(-13px) rotate(-4deg)}
- 74%{transform:translateY(-3px) rotate(3deg)}
-}
-@keyframes sway{50%{transform:rotate(-6deg) translateY(2px)}}
-@keyframes littleHands{40%,60%{transform:rotate(-18deg)}}
-@keyframes toeTap{25%{transform:translateY(-4px) rotate(10deg)}}
 .boutique .replay{display:block;margin:-6px auto 0;font-size:14px}
-.scene.marlonDemo .lemon :is(.puppy,.dogTurn,.haunch,.dogHead,.cuddle,.freePaw,.watch,.puppy .paw){animation-duration:7s}
-.scene.flagDemo .lemon .littleFlag{animation:showFlag 3s ease-in-out infinite}
-.scene.flagDemo .lemon .wave{animation-duration:.78s}
-@keyframes showFlag{0%,100%{transform:rotate(10deg)}25%,70%{transform:rotate(-12deg)}48%{transform:rotate(6deg)}}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
 dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not([hidden]){display:block;margin:10px 0}dialog li{margin-bottom:14px}
 /* Starter gift and coordinated accessory gestures. */
 .starterGift{background:#fff5df;border:1px solid #f3d9a1;border-radius:15px;padding:12px;margin:12px 0;color:#754d26}
 .starterGift small{display:block;color:#805f3d;margin-top:3px;line-height:1.35}
 .starterGift button{margin-top:5px;padding:6px 0;color:#69499d}
-.lemon[data-emote=shy] .face{translate:-3px 4px;rotate:-7deg}
-.lemon[data-emote=shy] .blink{scale:.82;transform-origin:center}
-.lemon[data-emote=shy] .affection{opacity:1;animation:floatHeart 1.6s ease-out 1}
-.lemon[data-emote=stretch] .handLeft{animation:littleHands .75s ease-in-out 2}
-.lemon .flower{animation:flowerNod 3s ease-in-out infinite}
-.lemon .scarfTail{transform-origin:12px 6px;animation:scarfFlutter 2.8s ease-in-out infinite alternate}
-.lemon .bowTie{transform-origin:center;animation:bowWiggle 4s ease-in-out infinite}
-.lemon[data-emote=delight] .headphones{animation:bowWiggle .6s ease-in-out 3}
-@keyframes stretchMimo{40%{transform:scale(.94,1.10) translateY(-4px)}70%{transform:scale(1.05,.96)}}
-@keyframes flowerNod{50%{transform:rotate(12deg)}}
-@keyframes scarfFlutter{to{transform:rotate(12deg)}}
-@keyframes bowWiggle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
-.lemon .littleFlag{animation:none}
-.scene.flagDemo .lemon .littleFlag{animation:none}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
 /* A single header pencil. Tap card content to edit, or use its separate quick action. */
 .headerActions{display:flex;align-items:center;gap:0}
 .editPencil{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;padding:8px;background:transparent;color:#66529f;border-radius:14px}
@@ -236,23 +86,10 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .hairPhotoButton{width:100%;display:block;padding:0;background:none;margin-bottom:12px}
 .hairPhotoButton img{display:block;margin:0}
 @media(max-width:370px){.editableCard.hasAction{padding-right:10px}.cardBody,.stepsMain{padding:10px;gap:6px}.headerActions .editPencil{padding:5px}}
-/* The eyes must blink around their own center, never around the SVG canvas. */
-.lemon .blink{transform-box:fill-box;transform-origin:center}
-.lemon .face{transform-box:fill-box;transform-origin:center}
-
 #updateStatus:not([hidden]){position:fixed;left:50%;bottom:calc(87px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;max-width:90%;width:max-content;background:#eee8fb;color:#49377f;border:1px solid #dcd0f2;border-radius:20px;padding:8px 13px;font-size:12px;box-shadow:0 2px 6px #30254f17;pointer-events:none}
-/* A single vector rig morphs expressions without hiding/swapping eye artwork. */
-.lemon .reaction{transform-origin:0 45px}
-.lemon .face{transition:translate .54s cubic-bezier(.3,0,.25,1),rotate .54s cubic-bezier(.3,0,.25,1),scale .54s cubic-bezier(.3,0,.25,1);transform-box:fill-box;transform-origin:center}
-.lemon[data-emote=look] .face,.lemon[data-emote=lookLeft] .face{translate:0 0;rotate:0deg}
-.lemon:is([data-emote=giggle],[data-emote=delight]) .face{animation:none}
-.lemon .mimo-blink{transform-box:fill-box;transform-origin:center;animation:mimoBlink 5.2s ease-in-out infinite}
-@keyframes mimoBlink{0%,43%,49%,100%{transform:scaleY(1)}46%{transform:scaleY(.10)}}
 .lemon .mimo-brows{opacity:0;transition:opacity .45s,translate .54s ease-in-out}
 .lemon[data-emote=sigh] .mimo-brows,.lemon[data-emote=sniff] .mimo-brows{opacity:.9;translate:0 2px}
 .lemon[data-emote=surprise] .mimo-brows{opacity:.6;translate:0 -3px}
-.lemon .tongue{transform-box:fill-box;transform-origin:center;transition:opacity .25s,scale .4s ease-in-out}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
 .homeLogo{background:transparent;padding:0;color:inherit;min-height:44px;text-align:left}
 .homeLogo:focus-visible{outline:2px solid #8466c2;outline-offset:3px}
 .hairChart{padding:16px 13px 10px;margin:9px 0 16px;border:1px solid #eee8f5;border-radius:22px;background:#fff;box-shadow:0 2px 6px #30254f07}
@@ -295,12 +132,9 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 
 /* New travel postcards and the more carefully fitted knitted scarf. */
 .companion.mongolia{background:#e8e4ba}.companion.kyoto{background:#f9dce1}.companion.patagonia{background:#cee8e7}.companion.cappadocia{background:#f9dfc6}
-.lemon .knittedScarf .scarfTail{transform-origin:37px 5px;animation-duration:3.8s}
 .shopGroup h3{margin:8px 3px 10px;color:#625775;font-size:13px;font-weight:650}
 .shopGroup+.shopGroup{margin-top:15px}
 .lemon[data-emote=proud] .mimo-brows{opacity:.55;translate:0 -1px}
-.lemon[data-emote=zen] .mimo-blink{animation:none}
-@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
 
 /* The free default follows Madrid's clock, while postcards keep their own colors. */
 .companion.auto-morning{background:#fbe1c8}
@@ -315,11 +149,6 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .mimoMood[data-mood=cheer]{color:#376954;background:#e6f4d8}
 .mimoMood[data-mood=sad],.mimoMood[data-mood=low]{color:#78554a;background:#ffe8cf}
 .mimoMood[data-mood=sleep]{color:#625775;background:#e9e3f6}
-.lemon.sleep .sleepMark{opacity:1;animation:littleZ 4s ease-in-out infinite}
-.lemon.sleep .bob{animation:softBreath 5s ease-in-out infinite}
-.lemon.sleep .lively,.lemon.sleep .sprout,.lemon.sleep .handLeft,.lemon.sleep .handRight,.lemon.sleep .toe{animation:none}
-.lemon:is([data-emote=asleep],[data-emote=zen]) .mimo-blink{animation:none}
-@keyframes littleZ{50%{transform:translate(1px,-5px);opacity:.65}}
 .faceSelectionInfo{border-radius:16px;background:#f3eefb;padding:12px 14px;margin:12px 0;color:#544194}
 .faceSelectionInfo small{margin-top:3px;font-size:12px}
 .faceSelectionInfo button{padding:4px 0;font-size:13px}
@@ -334,10 +163,35 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 /* Mimo is one touch target over the entire card; the shop stays independent. */
 .companion{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .companion>.portrait{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;padding:0;background:transparent;outline:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-.companion>.portrait .lemon{width:59%;height:100%;right:0;pointer-events:none}
+.companion>.portrait .lemon{width:61%;height:100%;right:0;pointer-events:none}
 .companion>.portrait:active,.companion>.portrait:hover{transform:none;background:transparent}
 .companion>.portrait:focus:not(:focus-visible){outline:none}
 .companion>.portrait:focus-visible{outline:2px solid #8466c2;outline-offset:-3px}
 .companion .info{pointer-events:none}
 .companion .store{pointer-events:auto}
 .lemon.sleep:not([data-face=""]) .sleepMark{opacity:0;animation:none}
+/* Static artwork also serves reduced motion and offscreen catalogue samples. */
+.lemon .cuddle,.lemon .sleepMark{opacity:0}
+.lemon.sleep[data-face=""] .sleepMark{opacity:1}
+.lemon .mimo-brows{transition:none}
+.lemon .mimo-eye{stroke-linejoin:round}
+.lemon .freePaw,.lemon .reaction,.lemon .bob,.lemon .sprout,.lemon .watch{transform-origin:0 0}
+.portrait .lemon{mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.welcome .lemon{width:55%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 29%)}
+.welcome.auto-night{background:#3e3b61;color:#fff4ea}
+.welcome.auto-night p{color:#f1e6f4}
+.welcome.auto-day{background:#d7e9ef}
+.welcome.auto-evening{background:#f4c6c2}
+.welcome.auto-morning{background:#fbe1c8}
+.companion .info{max-width:49%}
+.mimoHeading{font-size:clamp(17px,5.1vw,22px)}
+.companion.sakura{background:#ffdece}.companion.paris{background:#ffe5cb}
+.companion.alps{background:#e2dff4}.companion.lavender{background:#e7dafa}
+.naturalStates{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+button.naturalState{font-size:12px;color:#584978;line-height:1.3}
+.naturalState[aria-pressed=true]{box-shadow:0 0 0 2px #8664cd}
+.boutique .scene{overflow:hidden;border-radius:20px}
+@media(prefers-reduced-motion:reduce){
+ .lemon.withDog .cuddle{opacity:1}
+ .lemon.withDog :is(.puppy,.freePaw){opacity:0}
+}
