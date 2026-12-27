@@ -122,3 +122,25 @@ test('Detailed horoscope keeps the requested date and sign, caches individual se
  assert.deepEqual(await detail('tauro'),a)
  await assert.rejects(detail('invalid'))
 })
+
+test('Tauro warms only the current date, coalesces concurrent work, and retries until five translated sections exist',async()=>{
+ const {makeHoroscopeWarmer,warmStatus}=require('./horoscope-provider')
+ let now=new Date('2026-12-27T06:00:00Z'),day='2026-12-27',headlinesReady=false,spanish=4,dailyCalls=0,detailCalls=0
+ const warm=makeHoroscopeWarmer({now:()=>now,daily:async()=>{dailyCalls++;return {date:day,headlines:headlinesReady?{tauro:'Lectura'}:{}}},detail:async sign=>{
+  detailCalls++;assert.equal(sign,'tauro')
+  return {date:day,sign,sections:Array.from({length:5},(_,i)=>({language:i<spanish?'es':'en',text:'Ejemplo'}))}
+ }})
+ await warm();assert.equal(detailCalls,0)
+ headlinesReady=true
+ const [partial,other]=await Promise.all([warm(),warm()])
+ assert.deepEqual(partial,other);assert.equal(detailCalls,1);assert.equal(warmStatus(day,partial).ready,false)
+ spanish=5
+ assert.equal(warmStatus(day,await warm()).ready,true)
+ await warm();assert.equal(detailCalls,2);assert.equal(dailyCalls,3)
+ now=new Date('2026-12-28T06:00:00Z')
+ await warm();assert.equal(detailCalls,2,'stale provider day must not warm')
+ day='2026-12-28'
+ assert.equal(warmStatus(day,await warm()).ready,true)
+ assert.equal(detailCalls,3)
+ assert.equal(warmStatus(day,partial).sections,0)
+})

@@ -175,7 +175,7 @@ function render(){
 async function refreshHoroscope(){
  if(!S||S.zodiac==='off'||tab!==0||document.hidden||horoscopeLoading)return
  const day=today()
- if(dailyHoroscope(day,S.zodiac,horoscopeFeed)?.title)return
+ if(dailyHoroscope(day,S.zodiac,horoscopeFeed)?.title){prefetchTauro(day);return}
  if(horoscopeRequestDay===day&&Date.now()<horoscopeRetryAt)return
  horoscopeRequestDay=day;horoscopeRetryAt=Date.now()+15*60*1000;horoscopeLoading=true
  try{
@@ -186,6 +186,7 @@ async function refreshHoroscope(){
  if(!S||S.zodiac==='off'||tab!==0||today()!==day)return
  const item=dailyHoroscope(day,S.zodiac,horoscopeFeed),title=$('.horoscopeTitle')
  if(title&&item)title.textContent=item.title||'Horóscopo no disponible'
+ prefetchTauro(day)
 }
 let editing
 function medForm(m){
@@ -212,6 +213,38 @@ function quickEdit(){
  ${card('Actividad','Mis metas','Pasos, ejercicio y longitud','','mint','goals','Editar metas')}
  `)
 }
+let detailCacheDay,detailCache=new Map(),detailPending=new Map(),detailRetryAt=new Map()
+function detailDay(day){
+ if(detailCacheDay!==day){detailCacheDay=day;detailCache=new Map();detailPending=new Map();detailRetryAt=new Map()}
+}
+function validReading(feed,day,id){return feed?.date===day&&feed.sign===id&&feed.available&&Array.isArray(feed.sections)&&feed.sections.length>0}
+function cachedReading(day,id){detailDay(day);return detailCache.get(id)}
+async function loadReading(day,id,{force=false}={}){
+ detailDay(day)
+ const cached=detailCache.get(id)
+ if(cached&&(!force||cached.sections.length===5&&cached.sections.every(s=>s.language==='es')))return cached
+ if(detailPending.has(id))return detailPending.get(id)
+ const work=(async()=>{
+  try{
+   const response=await fetch('/api/horoscope/detail/'+encodeURIComponent(id),{cache:'no-store'})
+   if(!response.ok)throw Error('Unavailable')
+   const feed=await response.json()
+   if(!validReading(feed,day,id))throw Error('Unavailable')
+   if(detailCacheDay===day)detailCache.set(id,feed)
+   return feed
+  }catch{if(cached)return cached;throw Error('Unavailable')}
+  finally{if(detailCacheDay===day)detailPending.delete(id)}
+ })()
+ detailPending.set(id,work);return work
+}
+function prefetchTauro(day){
+ if((S?.zodiac??'tauro')!=='tauro'||tab!==0||document.hidden||!dailyHoroscope(day,'tauro',horoscopeFeed)?.title)return
+ const cached=cachedReading(day,'tauro')
+ if(cached?.sections.length===5&&cached.sections.every(s=>s.language==='es'))return
+ if(detailPending.has('tauro')||Date.now()<(detailRetryAt.get('tauro')||0))return
+ detailRetryAt.set('tauro',Date.now()+15*60*1000)
+ void loadReading(day,'tauro',{force:true}).catch(()=>{})
+}
 function showHoroscopeDetail(){
  const sign=zodiacSigns.find(([id])=>id===(S.zodiac??'tauro'))
  if(!sign)return
@@ -219,17 +252,14 @@ function showHoroscopeDetail(){
  modal(symbol+' '+name+' · Hoy',`<div class="horoscopeDetailIntro"><small>${fmt(day)} · Lectura lúdica</small>${reading?.title?`<h3>${esc(reading.title)}</h3>`:''}</div><div class="horoscopeDetailContent" aria-live="polite"><p>Consultando tu lectura…</p></div><footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a> · Traducción automática</footer>`)
  const content=sheet.querySelector('.horoscopeDetailContent')
  sheet.scrollTop=0
+ function display(feed){
+  if(content.isConnected&&sheet.open&&validReading(feed,day,id))content.innerHTML=feed.sections.map(section=>`<section class="horoscopeDetailSection"><h3>${esc(section.label)}${section.language==='en'?' <small>Original en inglés</small>':''}</h3><p>${esc(section.text)}</p></section>`).join('')
+ }
+ // Render synchronously from the in-memory daily cache where possible.
+ const cached=cachedReading(day,id)
+ if(cached){display(cached);return}
  // Closing the modal must not wait for the public feed or replace a new form.
- void (async()=>{
-  try{
-   const response=await fetch('/api/horoscope/detail/'+encodeURIComponent(id),{cache:'no-store'})
-   if(!response.ok)throw Error('Unavailable')
-   const feed=await response.json()
-   if(!content.isConnected||!sheet.open)return
-   if(feed.date!==day||feed.sign!==id||!feed.available||!Array.isArray(feed.sections)||!feed.sections.length)throw Error('Unavailable')
-   content.innerHTML=feed.sections.map(section=>`<section class="horoscopeDetailSection"><h3>${esc(section.label)}${section.language==='en'?' <small>Original en inglés</small>':''}</h3><p>${esc(section.text)}</p></section>`).join('')
-  }catch{if(content.isConnected&&sheet.open)content.innerHTML='<p>La lectura detallada no está disponible ahora. Puedes abrir la fuente para consultarla.</p>'}
- })()
+ void loadReading(day,id).then(display).catch(()=>{if(content.isConnected&&sheet.open)content.innerHTML='<p>La lectura detallada no está disponible ahora. Puedes abrir la fuente para consultarla.</p>'})
 }
 function horoscopeForm(){
  const selected=S.zodiac??'tauro'

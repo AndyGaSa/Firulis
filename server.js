@@ -47,7 +47,7 @@ app.post('/auth',(req,res)=>{
 })
 app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:pageRevision})})
 // Public daily headlines are shared by all accounts; no account or health data goes upstream.
-const {makeProvider,makeDetailProvider,keys:horoscopeKeys,SOURCE}=require('./horoscope-provider')
+const {makeProvider,makeDetailProvider,makeHoroscopeWarmer,warmStatus,keys:horoscopeKeys,SOURCE}=require('./horoscope-provider')
 const {zodiacSigns}=require('./public/horoscope')
 db.exec(`CREATE TABLE IF NOT EXISTS horoscope_cache(date TEXT PRIMARY KEY, payload TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS horoscope_details(date TEXT NOT NULL, sign TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(date,sign));
@@ -73,13 +73,21 @@ const fetchHoroscope=makeProvider({
  read:date=>{try{return JSON.parse(sql('SELECT payload FROM horoscope_cache WHERE date=?').get(date)?.payload||'null')}catch{return null}},
  write:feed=>{sql('INSERT OR REPLACE INTO horoscope_cache VALUES(?,?)').run(feed.date,JSON.stringify(feed));sql('DELETE FROM horoscope_cache WHERE date<?').run(feed.date)}
 })
+function readHoroscopeDetail(date,sign){
+ try{return JSON.parse(sql('SELECT payload FROM horoscope_details WHERE date=? AND sign=?').get(date,sign)?.payload||'null')}catch{return null}
+}
 const fetchHoroscopeDetail=makeDetailProvider({
  reserve:reserveTranslation,
- read:(date,sign)=>{try{return JSON.parse(sql('SELECT payload FROM horoscope_details WHERE date=? AND sign=?').get(date,sign)?.payload||'null')}catch{return null}},
+ read:readHoroscopeDetail,
  write:feed=>{sql('INSERT OR REPLACE INTO horoscope_details VALUES(?,?,?)').run(feed.date,feed.sign,JSON.stringify(feed));sql('DELETE FROM horoscope_details WHERE date<?').run(feed.date)}
 })
 const escapeHtml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 app.get('/api/horoscope',async(req,res)=>res.json(await fetchHoroscope()))
+// Read-only status of the configured public warmup, never user activity.
+app.get('/api/horoscope/prefetch-status',(req,res)=>{
+ const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+ res.json(warmStatus(date,readHoroscopeDetail(date,'tauro')))
+})
 app.get('/horoscopo',async(req,res)=>{
  const feed=await fetchHoroscope()
  const cards=zodiacSigns.map(([id,name,symbol])=>`<article class="card"><div class="grow"><h2>${symbol} ${name}</h2><p>${escapeHtml(feed.headlines[id]||'Horóscopo temporalmente no disponible.')}</p></div></article>`).join('')
@@ -243,5 +251,11 @@ function tick(now=new Date()){
  timer=setTimeout(tick,Math.max(1,wake-Date.now())).unref()
 }
 tick()
-if(require.main===module)app.listen(3000)
+if(require.main===module){
+ app.listen(3000)
+ const preload=makeHoroscopeWarmer({daily:fetchHoroscope,detail:fetchHoroscopeDetail})
+ // Do not block startup or repeatedly hit the providers once the date is cached.
+ setImmediate(preload)
+ setInterval(preload,15*60*1000).unref()
+}
 module.exports=app

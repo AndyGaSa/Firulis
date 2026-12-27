@@ -140,4 +140,30 @@ function makeDetailProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,writ
   pending.set(id,work);return work
  }
 }
-module.exports={SOURCE,headline,normalize,makeProvider,makeDetailProvider,detailSections,uniqueHeadlines,keys,names}
+// Public daily readings can be warmed before a user opens the app.
+function warmStatus(date,feed){
+ const sections=feed?.date===date&&feed.sign==='tauro'&&Array.isArray(feed.sections)?feed.sections:[]
+ const spanish=sections.filter(s=>s.language==='es').length
+ return {date,sign:'tauro',sections:sections.length,spanish,ready:sections.length===5&&spanish===5}
+}
+function makeHoroscopeWarmer({daily,detail,now=()=>new Date()}){
+ let completedDay,pending
+ return async function warm(){
+  const date=now().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+  if(completedDay===date)return
+  if(pending)return pending
+  pending=(async()=>{
+   try{
+    // Give the twelve headline translations their normal budget first.
+    const feed=await daily()
+    if(feed?.date!==date||!feed.headlines?.tauro)return
+    const result=await detail('tauro')
+    if(warmStatus(date,result).ready)completedDay=date
+    return result
+   }catch{return null}
+   finally{pending=null}
+  })()
+  return pending
+ }
+}
+module.exports={SOURCE,headline,normalize,makeProvider,makeDetailProvider,detailSections,uniqueHeadlines,makeHoroscopeWarmer,warmStatus,keys,names}

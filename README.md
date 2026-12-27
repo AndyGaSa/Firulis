@@ -55,3 +55,6 @@ Consulta gratuita diaria a CosmyDay (https://cosmyday.com/api-docs), los doce si
 
 
 Toca la tarjeta compacta del horóscopo, debajo del nivel de Mimo, para consultar el detalle del mismo día y signo. El servidor obtiene esa lectura de CosmyDay y traduce secciones breves bajo demanda con MyMemory; guarda las traducciones públicas en SQLite por fecha y signo, no por usuario. El presupuesto diario compartido es de 4.200 bytes de texto enviado a MyMemory. Si falla la traducción, el modal identifica el fragmento original en inglés. No inventa datos ni muestra lecturas de otra fecha. La atribución visible se conserva en el pie y en el modal.
+
+
+El servidor también prepara automáticamente las cinco secciones públicas de Tauro al arrancar y cada quince minutos hasta que estén listas para el día de Madrid. La fecha se verifica contra la fuente, se conserva la caché SQLite y se respeta el mismo presupuesto de traducción. El dashboard precarga también la lectura de Tauro en memoria después de recibir el titular; abrir el modal la muestra de inmediato si ya está disponible. Los demás signos se cargan bajo demanda. GET /api/horoscope/prefetch-status permite comprobar la preparación sin acceder a cuentas.
