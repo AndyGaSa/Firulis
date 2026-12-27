@@ -278,3 +278,15 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 #birthdaySign{margin:-8px 0 16px}
 #publicHoroscopeCredit{text-align:center;font-size:12px;padding:12px;color:#676378;margin-top:-95px}
 #publicHoroscopeCredit a{color:inherit}
+
+.info .horoscopeRead{display:block;position:relative;pointer-events:auto;background:none;padding:0;text-align:left;width:100%;min-height:44px;color:inherit;border-radius:8px;touch-action:manipulation}
+.info .horoscopeRead:active{transform:none;opacity:.8}
+.info .horoscopeRead:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.horoscopeTitle{display:block;font-weight:700;letter-spacing:-.7px}
+.info .horoscopeMore{font-size:11px;font-weight:650;margin-bottom:5px;text-decoration:underline;text-underline-offset:2px}
+.horoscopeDetailIntro{padding:10px 0 4px;color:#554197}
+.horoscopeDetailIntro h3{margin-top:8px;font-size:19px;line-height:1.3}
+.horoscopeDetailSection{border-top:1px solid #ede8f3;padding:13px 0 0;margin-top:12px}
+.horoscopeDetailSection h3{font-size:16px;color:#554197}
+.horoscopeDetailSection h3 small{display:inline;font-size:11px;font-weight:400}
+.horoscopeDetailSection p{margin:6px 0 12px;color:#49445d;line-height:1.6}

@@ -25,40 +25,58 @@ function normalize(payload,date){
  if(keys.some(key=>!excerpts[key])||new Set(Object.values(excerpts)).size!==keys.length)throw Error('Incomplete or duplicated daily forecast')
  return excerpts
 }
-function makeProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>{}}={}){
- let cached,pending,retryAfter=0,attemptDay
- const request=async(url)=>{
+function requestJson(fetcher){
+ return async url=>{
   const response=await fetcher(url,{headers:{'User-Agent':'Gajito-a-gajito (daily horoscope)'},signal:AbortSignal.timeout(8000),redirect:'error'})
   if(!response.ok)throw Error('Provider unavailable')
   return response.json()
  }
- async function translated(text){
-  if(Buffer.byteLength(text,'utf8')>500)throw Error('Translation text too long')
-  const url=new URL(TRANSLATE);url.searchParams.set('q',text);url.searchParams.set('langpair','en|es')
-  const result=await request(url.href)
-  if(Number(result.responseStatus)!==200||typeof result.responseData?.translatedText!=='string')throw Error('Translation unavailable')
-  const title=headline(result.responseData.translatedText)
-  if(!title||title===headline(text)||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(title))throw Error('Translation not available')
-  return title
+}
+async function translate(text,request,reserve=()=>true){
+ if(Buffer.byteLength(text,'utf8')>500||!reserve(Buffer.byteLength(text,'utf8')))throw Error('Translation budget unavailable')
+ const url=new URL(TRANSLATE);url.searchParams.set('q',text);url.searchParams.set('langpair','en|es')
+ const result=await request(url.href)
+ if(Number(result.responseStatus)!==200||typeof result.responseData?.translatedText!=='string')throw Error('Translation unavailable')
+ const output=result.responseData.translatedText.replace(/\s+/g,' ').trim()
+ if(!output||output===text||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(output))throw Error('Translation not available')
+ return output
+}
+const titleKey=title=>title.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+function uniqueHeadlines(input){
+ const seen=new Set(),headlines={}
+ for(const key of keys){
+  const title=input?.[key]
+  if(typeof title!=='string'||!title.trim())continue
+  const fingerprint=titleKey(title)
+  if(fingerprint&&!seen.has(fingerprint)){seen.add(fingerprint);headlines[key]=title}
  }
+ return headlines
+}
+function makeProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>{},reserve=()=>true}={}){
+ let cached,pending,retryAfter=0,attemptDay
+ const request=requestJson(fetcher)
  function validCached(value,date){return value?.date===date&&value.source===SOURCE&&value.headlines&&typeof value.headlines==='object'}
- const status=(date,headlines={})=>({date,headlines,source:SOURCE,available:Object.keys(headlines).length>0})
+ const status=(date,headlines={})=>({date,headlines,source:SOURCE,available:Object.keys(headlines).length>0,complete:keys.every(key=>headlines[key])})
  return async function daily(){
   const time=now(),date=time.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
-  if(cached?.date!==date){const stored=read(date);cached=validCached(stored,date)?stored:status(date)}
-  if(keys.every(key=>cached.headlines[key]))return cached
+  if(cached?.date!==date){const stored=read(date);cached=validCached(stored,date)?status(date,uniqueHeadlines(stored.headlines)):status(date)}
+  if(cached.complete)return cached
   if(pending)return pending
   if(attemptDay===date&&+time<retryAfter)return cached
   attemptDay=date;retryAfter=+time+15*60*1000
   pending=(async()=>{
    try{
     const excerpts=normalize(await request(API),date)
-    const headlines={...cached.headlines}
-    // 12 short public sentences, once a day; use at most three concurrent translates.
+    let headlines={...cached.headlines}
     const missing=keys.filter(key=>!headlines[key])
-    for(let i=0;i<missing.length;i+=3)await Promise.all(missing.slice(i,i+3).map(async key=>{
-     try{headlines[key]=await translated(excerpts[key])}catch{}
-    }))
+    for(let i=0;i<missing.length;i+=3){
+     const result=await Promise.all(missing.slice(i,i+3).map(async key=>{
+      try{return [key,headline(await translate(excerpts[key],request,reserve))]}catch{return [key,null]}
+     }))
+     // Keep the already published titles; retry only missing or duplicate final Spanish headlines.
+     const seen=new Set(Object.values(headlines).map(titleKey))
+     for(const [key,title] of result)if(title&&!seen.has(titleKey(title))){headlines[key]=title;seen.add(titleKey(title))}
+    }
     cached=status(date,headlines);write(cached)
     return cached
    }catch{return cached}
@@ -67,4 +85,59 @@ function makeProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>
   return pending
  }
 }
-module.exports={SOURCE,headline,normalize,makeProvider,keys,names}
+const detailLabels=[
+ ['overview','Panorama','Overview'],
+ ['work','Trabajo y metas','Work & goals'],
+ ['relationships','Relaciones','Relationships'],
+ ['energy','Energía y ánimo','Energy & mood'],
+ ['tip','Consejo del día',"Today's tip"]
+]
+function detailSections(payload,date,key){
+ if(payload?.date!==date||payload.sign!==names[keys.indexOf(key)]||typeof payload.content!=='string')throw Error('Missing current horoscope')
+ const sections=[]
+ for(const [id,label,heading] of detailLabels){
+  const raw=payload.content.match(new RegExp(heading.replaceAll("'","['’]")+':\\s*([^\\n]+)','i'))?.[1]?.trim()
+  if(!raw)continue
+  // Keep the original reading, selecting complete sentences to fit the free translator.
+  const sentences=raw.match(/[^.!?]+[.!?]?/g)?.map(s=>s.trim()).filter(Boolean)||[]
+  let text=''
+  for(const sentence of sentences){
+   const next=(text?text+' ':'')+sentence
+   if(Buffer.byteLength(next,'utf8')>300)break
+   text=next
+  }
+  if(!text)text=raw.slice(0,240).replace(/\s+\S*$/,'').trimEnd()+'…'
+  sections.push({id,label,text,language:'en'})
+ }
+ if(!sections.length)throw Error('Empty reading')
+ return sections
+}
+function makeDetailProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>{},reserve=()=>true}={}){
+ const request=requestJson(fetcher),pending=new Map(),retry=new Map()
+ return async function detail(key){
+  const time=now(),date=time.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),id=date+':'+key
+  if(!keys.includes(key))throw Error('Invalid sign')
+  const stored=read(date,key)
+  const cached=stored?.date===date&&stored.sign===key&&stored.source===SOURCE&&Array.isArray(stored.sections)?stored:null
+  if(cached?.sections.length&&cached.sections.every(s=>s.language==='es'))return cached
+  if(pending.has(id))return pending.get(id)
+  if(+time<(retry.get(id)||0))return cached||{date,sign:key,source:SOURCE,sections:[],available:false}
+  for(const old of retry.keys())if(!old.startsWith(date+':'))retry.delete(old)
+  retry.set(id,+time+15*60*1000)
+  const work=(async()=>{
+   try{
+    const sections=cached?.sections.length?cached.sections:detailSections(await request(API+'/'+names[keys.indexOf(key)].toLowerCase()),date,key)
+    const result=[]
+    for(let i=0;i<sections.length;i+=3)result.push(...await Promise.all(sections.slice(i,i+3).map(async section=>{
+     if(section.language==='es')return section
+     try{return {...section,text:await translate(section.text,request,reserve),language:'es'}}catch{return section}
+    })))
+    const feed={date,sign:key,source:SOURCE,sections:result,available:true}
+    write(feed);return feed
+   }catch{return cached||{date,sign:key,source:SOURCE,sections:[],available:false}}
+   finally{pending.delete(id)}
+  })()
+  pending.set(id,work);return work
+ }
+}
+module.exports={SOURCE,headline,normalize,makeProvider,makeDetailProvider,detailSections,uniqueHeadlines,keys,names}

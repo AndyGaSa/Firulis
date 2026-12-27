@@ -47,12 +47,36 @@ app.post('/auth',(req,res)=>{
 })
 app.get('/healthz',(req,res)=>{sql('SELECT 1').get();res.json({ok:true,revision:pageRevision})})
 // Public daily headlines are shared by all accounts; no account or health data goes upstream.
-const {makeProvider,SOURCE}=require('./horoscope-provider')
+const {makeProvider,makeDetailProvider,keys:horoscopeKeys,SOURCE}=require('./horoscope-provider')
 const {zodiacSigns}=require('./public/horoscope')
-db.exec('CREATE TABLE IF NOT EXISTS horoscope_cache(date TEXT PRIMARY KEY, payload TEXT NOT NULL)')
+db.exec(`CREATE TABLE IF NOT EXISTS horoscope_cache(date TEXT PRIMARY KEY, payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS horoscope_details(date TEXT NOT NULL, sign TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(date,sign));
+CREATE TABLE IF NOT EXISTS horoscope_translation_budget(date TEXT PRIMARY KEY, bytes INTEGER NOT NULL)`)
+// The previous release already translated today's public headlines before this
+// budget table existed; account for that once when upgrading an existing cache.
+const todayMadrid=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+const previousFeed=sql('SELECT payload FROM horoscope_cache WHERE date=?').get(todayMadrid)
+if(previousFeed){
+ try{
+  const loaded=JSON.parse(previousFeed.payload)
+  if(loaded?.headlines&&loaded.complete===undefined)sql('INSERT OR IGNORE INTO horoscope_translation_budget VALUES(?,?)').run(new Date().toISOString().slice(0,10),Math.min(2640,Object.keys(loaded.headlines).length*220))
+ }catch{}
+}
+function reserveTranslation(bytes){
+ const date=new Date().toISOString().slice(0,10)
+ const result=sql('INSERT INTO horoscope_translation_budget VALUES(?,?) ON CONFLICT(date) DO UPDATE SET bytes=bytes+excluded.bytes WHERE bytes+excluded.bytes<=4200').run(date,bytes)
+ sql('DELETE FROM horoscope_translation_budget WHERE date<?').run(date)
+ return !!result.changes
+}
 const fetchHoroscope=makeProvider({
+ reserve:reserveTranslation,
  read:date=>{try{return JSON.parse(sql('SELECT payload FROM horoscope_cache WHERE date=?').get(date)?.payload||'null')}catch{return null}},
  write:feed=>{sql('INSERT OR REPLACE INTO horoscope_cache VALUES(?,?)').run(feed.date,JSON.stringify(feed));sql('DELETE FROM horoscope_cache WHERE date<?').run(feed.date)}
+})
+const fetchHoroscopeDetail=makeDetailProvider({
+ reserve:reserveTranslation,
+ read:(date,sign)=>{try{return JSON.parse(sql('SELECT payload FROM horoscope_details WHERE date=? AND sign=?').get(date,sign)?.payload||'null')}catch{return null}},
+ write:feed=>{sql('INSERT OR REPLACE INTO horoscope_details VALUES(?,?,?)').run(feed.date,feed.sign,JSON.stringify(feed));sql('DELETE FROM horoscope_details WHERE date<?').run(feed.date)}
 })
 const escapeHtml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 app.get('/api/horoscope',async(req,res)=>res.json(await fetchHoroscope()))
@@ -124,6 +148,11 @@ app.use((req,res,next)=>{
  req.user=sql('SELECT * FROM sessions JOIN users USING(name) WHERE id=? AND expires>?').get(req.sid,Date.now())
  if(!req.user)return res.sendStatus(401)
  next()
+})
+// Reading details is on demand and authenticated; only the sign goes to the public provider.
+app.get('/api/horoscope/detail/:sign',require('express-rate-limit').rateLimit({windowMs:60000,limit:30}),(req,res)=>{
+ if(!horoscopeKeys.includes(req.params.sign))return res.sendStatus(400)
+ fetchHoroscopeDetail(req.params.sign).then(feed=>res.json(feed)).catch(()=>res.sendStatus(503))
 })
 app.post('/steps/link',(req,res)=>{
  if(!req.is('application/json'))return res.sendStatus(415)

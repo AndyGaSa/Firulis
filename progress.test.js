@@ -96,3 +96,29 @@ test('Birthday is converted to the tropical zodiac sign locally at month boundar
  assert.equal(zodiacFromBirthday(''),null)
  assert.equal(zodiacFromBirthday('2030-01-01','2026-12-27'),null)
 })
+
+test('Final Spanish titles are deduplicated after translation or cache reload',()=>{
+ const {uniqueHeadlines}=require('./horoscope-provider')
+ assert.deepEqual(uniqueHeadlines({aries:'Un día de calma.',tauro:'Un dia de calma!',geminis:'Cambia de ritmo.'}),{aries:'Un día de calma.',geminis:'Cambia de ritmo.'})
+})
+
+test('Detailed horoscope keeps the requested date and sign, caches individual sections and labels original fallback',async()=>{
+ const {makeDetailProvider,detailSections}=require('./horoscope-provider')
+ const date='2026-12-27'
+ const original={date,sign:'Taurus',content:"✨ Sunday — Taurus\n\n🪐 Overview: Your rhythm is changing. Take a gentle approach.\n\n💼 Work & goals: Give your plans more time.\n\n❤️ Relationships: Ask a friend how they feel.\n\n⚡ Energy & mood: Make space for a peaceful evening.\n\n🔮 Today's tip: Enjoy a quiet moment."}
+ assert.equal(detailSections(original,date,'tauro').length,5)
+ assert.throws(()=>detailSections(original,'2026-12-28','tauro'))
+ assert.throws(()=>detailSections(original,date,'leo'))
+ let fetches=0,translations=0,stored,limit=4
+ const detail=makeDetailProvider({now:()=>new Date(date+'T12:00:00Z'),read:()=>stored,write:value=>stored=value,reserve:()=>limit-->0,fetcher:async url=>{
+  if(url==='https://api.cosmyday.com/content/daily/taurus'){fetches++;return {ok:true,json:async()=>original}}
+  translations++
+  return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'Texto traducido '+translations}})}
+ }})
+ const [a,b]=await Promise.all([detail('tauro'),detail('tauro')])
+ assert.equal(fetches,1);assert.equal(translations,4);assert.deepEqual(a,b);assert.equal(a.sign,'tauro')
+ assert.equal(a.sections.filter(s=>s.language==='es').length,4)
+ assert.equal(a.sections.filter(s=>s.language==='en').length,1)
+ assert.deepEqual(await detail('tauro'),a)
+ await assert.rejects(detail('invalid'))
+})

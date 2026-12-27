@@ -139,7 +139,7 @@ function render(){
  if(tab===0){
  const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac,horoscopeFeed)
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
- ${horoscope?`<small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><h2 class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</h2>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
+ ${horoscope?`<button type="button" class="horoscopeRead" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><span class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</span><small class="horoscopeMore">Leer más ›</small></button>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
@@ -210,6 +210,25 @@ function quickEdit(){
  ${card('Pelo','Mi pelo','Medida, foto y notas del mes','','peach','hair','Editar pelo')}
  ${card('Actividad','Mis metas','Pasos, ejercicio y longitud','','mint','goals','Editar metas')}
  `)
+}
+function showHoroscopeDetail(){
+ const sign=zodiacSigns.find(([id])=>id===(S.zodiac??'tauro'))
+ if(!sign)return
+ const [id,name,symbol]=sign,day=today(),reading=dailyHoroscope(day,id,horoscopeFeed)
+ modal(symbol+' '+name+' · Hoy',`<div class="horoscopeDetailIntro"><small>${fmt(day)} · Lectura lúdica</small>${reading?.title?`<h3>${esc(reading.title)}</h3>`:''}</div><div class="horoscopeDetailContent" aria-live="polite"><p>Consultando tu lectura…</p></div><footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a> · Traducción automática</footer>`)
+ const content=sheet.querySelector('.horoscopeDetailContent')
+ sheet.scrollTop=0
+ // Closing the modal must not wait for the public feed or replace a new form.
+ void (async()=>{
+  try{
+   const response=await fetch('/api/horoscope/detail/'+encodeURIComponent(id),{cache:'no-store'})
+   if(!response.ok)throw Error('Unavailable')
+   const feed=await response.json()
+   if(!content.isConnected||!sheet.open)return
+   if(feed.date!==day||feed.sign!==id||!feed.available||!Array.isArray(feed.sections)||!feed.sections.length)throw Error('Unavailable')
+   content.innerHTML=feed.sections.map(section=>`<section class="horoscopeDetailSection"><h3>${esc(section.label)}${section.language==='en'?' <small>Original en inglés</small>':''}</h3><p>${esc(section.text)}</p></section>`).join('')
+  }catch{if(content.isConnected&&sheet.open)content.innerHTML='<p>La lectura detallada no está disponible ahora. Puedes abrir la fuente para consultarla.</p>'}
+ })()
 }
 function horoscopeForm(){
  const selected=S.zodiac??'tauro'
@@ -305,6 +324,7 @@ async function click(a,id){
  case 'hair':return hairForm()
  case 'hairPoint':return selectHairPoint(id)
  case 'horoscope':return horoscopeForm()
+ case 'horoscopeDetail':return showHoroscopeDetail()
  case 'account':return modal(esc(data.name),'<p>Gajito a gajito · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('horoscope','Horóscopo de Mimo','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
  case 'refreshApp':return refreshAppNow()
  case 'logout':await api('logout',{});return location.reload()
