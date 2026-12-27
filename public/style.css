@@ -196,9 +196,15 @@ button.naturalState{font-size:12px;color:#584978;line-height:1.3}
  .lemon.withDog :is(.puppy,.freePaw){opacity:0}
 }
 
-/* Full-bleed landscape with a separate, legible caption. */
+/* Keep the landscape continuous. Contrast follows the glyphs. */
 .companion>.portrait .lemon,.welcome .lemon{width:100%;height:100%;mask-image:none}
-.companion .info,.welcome>div{flex:0 1 auto;margin:10px;padding:12px;max-width:45%;background:#fffcf3ed;border-radius:18px;box-shadow:0 2px 8px #55332015;color:#302740}
-.companion[class] .info small,.welcome[class]>div p{color:#514577}
-.companion .info .store{padding:9px 10px;background:#60448d;color:#fff;white-space:nowrap}
-@media(max-width:370px){.companion .info,.welcome>div{padding:8px;margin:6px}.companion .info .store{font-size:12px;padding:8px}}
+.companion .info,.welcome>div{flex:0 1 auto;padding:16px 0 16px 17px;max-width:48%;color:white;text-shadow:0 1px 3px #24172f,0 0 8px #24172feb,0 0 18px #24172f}
+.companion[class] .info small,.welcome[class]>div p{color:white;font-weight:600}
+.companion .info .store{padding:9px 13px;background:#fff;color:#513785;white-space:nowrap;box-shadow:0 2px 9px #24172f33}
+.companion .mimoHeading{margin:6px 0}
+.companion .info .mimoMood{display:block;text-shadow:none;margin:6px 0}
+@media(max-width:370px){.companion .info,.welcome>div{padding-left:12px}.companion .info .store{font-size:12px;padding:8px}}
+:is(.companion,.welcome):not(.night,.auto-night,.lavender) :is(.info,div:first-child,.info small,p){
+ color:#312345;text-shadow:0 0 2px white,0 0 5px white,0 0 10px white,0 0 15px #fff
+}
+.companion .info .mimoMood{background-color:#fff;opacity:1}
