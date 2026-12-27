@@ -159,3 +159,18 @@ test('Trying a natural state in the shop bypasses equipped faces without changin
  assert.match(preview,/data-face="" data-faces="" data-preview="true"/)
  assert.match(lemon(pet,'calm'),/data-faces="love,happy"/)
 })
+
+test('Shop previews shuffle without repeats across redraws and bag boundaries',()=>{
+ const {previewPicker}=require('./public/motion')
+ for(const random of [()=>0,()=>.999,()=>.5]){
+  const pick=previewPicker(random)
+  let last
+  for(let i=0;i<10;i++){
+   const choices=Array.from({length:7},pick)
+   assert.notEqual(last,choices[0])
+   assert.equal(new Set(choices).size,7)
+   assert.ok(choices.includes('butterfly'))
+   last=choices.at(-1)
+  }
+ }
+})

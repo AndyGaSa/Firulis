@@ -161,7 +161,7 @@ const MimoStudio=(()=>{
   }
   p.burst=hold(t,.15,.45,1.04,1.87)
  }
- function score(t,{mood,dirt,face,baby,dog},event=null){
+ function score(t,{mood,dirt,face,baby,dog,tryLook},event=null){
   const sleeping=mood==='sleep'&&!face,sad=mood==='sad'||mood==='low'
   const phase=t*2*PI/(breathPeriod[mood]||3.68)*(baby?1.1:1)
   const pulse=sin(phase)
@@ -201,7 +201,7 @@ const MimoStudio=(()=>{
    dusty(p,t%12)
   }else if(sad)droop(p,t%12,mood==='low')
   else if(mood==='cheer')joyful(p,t%12)
-  else if(!dog&&!dirt)curious(p,t%17)
+  else if(!dog&&!dirt&&!tryLook)curious(p,t%17)
   if(event){
    // Fade the current story out for an interaction, then return to the
    // same instant in the ongoing loop. Never add two jumps together.
@@ -252,7 +252,7 @@ const MimoStudio=(()=>{
  }
  function particles(r,t,p,event){
   const {node,svg}=r
-  const u=t%17
+  const u=r.tryLook?t%7:t%17
   const fly=node('visitor')
   fade(fly,p.butterfly)
   if(p.butterfly){
@@ -403,10 +403,38 @@ const MimoStudio=(()=>{
    fade(node('sleepMark'),(1-p.smile)*hold(z,0,.24,.68,1))
   }else fade(node('sleepMark'),0)
  }
+ // Keep the shuffle bag across shop re-renders. A bag boundary must
+ // never repeat the last performance, even when rapidly changing outfits.
+ function previewPicker(random=Math.random){
+  let bag=[],last
+  return ()=>{
+   if(!bag.length)bag=['hello','clase','spin','snuggle','giggle','sport','butterfly']
+   const choices=bag.filter(kind=>kind!==last)
+   last=choices[Math.floor(random()*choices.length)]
+   bag.splice(bag.indexOf(last),1)
+   return last
+  }
+ }
+ const pickPreview=previewPicker()
  function frame(r,t,event){
   const {svg,node}=r
   const {mood,dirt,face:cosmetic,stage}=svg.dataset
-  const p=score(t,{mood,dirt:+dirt,face:cosmetic,baby:stage==='Bebé',dog:!!node('puppy')},event)
+  const dog=!!node('puppy')
+  let previewTime
+  if(r.tryLook){
+   const slot=Math.floor(t/7)
+   if(slot!==r.slot){
+    r.slot=slot
+    r.kind=pickPreview()
+   }
+   const age=t%7
+   if(mood==='calm'&&!cosmetic&&!event){
+    if(r.kind==='butterfly')previewTime=dog?13.5+age:age
+    else if(age<1.91)event={kind:r.kind,age,side:slot%2?-1:1}
+   }
+  }
+  const p=score(t,{mood,dirt:+dirt,face:cosmetic,baby:stage==='Bebé',dog,tryLook:r.tryLook},event)
+  if(previewTime!==undefined)curious(p,previewTime)
   if(node('puppy'))marlon(r,t,p)
   if(node('wave')){
    flag(r,t)
@@ -478,6 +506,7 @@ const MimoStudio=(()=>{
    return cache.get(key)
   }
   return {svg,node,toes:svg.querySelectorAll('.toe'),paws:svg.querySelectorAll('.puppy .paw'),
+   tryLook:!!svg.closest('.tryLook'),
    demo:svg.closest('.marlonDemo')?'marlon':svg.closest('.flagDemo')?'flag':'',
    time:0,count:0,previous:null,event:null}
  }
@@ -600,7 +629,7 @@ const MimoStudio=(()=>{
    document.querySelectorAll('.portrait .lemon,.welcome .lemon,.scene .lemon').forEach(svg=>mount(svg))
   })
  }
- return {mount,play,score,frame,create}
+ return {mount,play,score,frame,create,previewPicker}
 })()
 const mountMimo=MimoStudio.mount,playMimo=MimoStudio.play
 if(typeof module!=='undefined')module.exports=MimoStudio

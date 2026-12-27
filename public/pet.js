@@ -383,7 +383,7 @@ function shop(preview,section,replay=false,justEquipped=null){
 
  modal('Tienda de Mimo',`<div class="boutique">
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">${coin()} ${pet.coins} ${pet.coins===1?'moneda':'monedas'}</b></div>
- <div class="scene ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,feeling,amount,{natural,previewFace:isFace?preview:null,startFace:justEquipped})}</div>
+ <div class="scene ${chosen&&!isFace&&!demo?'tryLook':''} ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,feeling,amount,{natural,previewFace:isFace?preview:null,startFace:justEquipped})}</div>
  ${demo&&(!natural||!matchMedia('(prefers-reduced-motion: reduce)').matches)?btn('replay:'+preview,'↻ Repetir animación','plain replay'):''}
  ${natural?`<small class="shopTip">Vista previa · ${natural[0]}</small>`:chosen?`<div class="row selection"><b>${chosen[1]}</b>${auto&&equipped?'<small>✓ En uso</small>':!owned&&pet.coins<price?'<small>Faltan '+(price-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
  ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
