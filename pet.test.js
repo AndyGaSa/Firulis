@@ -42,7 +42,8 @@ test('An interrupted transition can start from the exact current shape',()=>{
 test('Travel backgrounds preserve the original atlas and select the new postcards independently',()=>{
  for(const [keys,asset,w,h] of [
   [['alcala','bcn','rio','tigre'],'paisajes.webp',768,512],
-  [['mongolia','kyoto','patagonia','cappadocia'],'paisajes-viaje.webp',600,400]
+  [['mongolia','kyoto','patagonia','cappadocia'],'paisajes-viaje.webp',600,400],
+  [['sakura','paris','alps','lavender'],'paisajes-cozy.webp',768,512]
  ]){
   keys.forEach((key,i)=>{
    const scene=lemon({peak:6,wear:{Fondos:key}})
@@ -53,7 +54,7 @@ test('Travel backgrounds preserve the original atlas and select the new postcard
 })
 test('New accessories and emotions render across all growth stages',()=>{
  const {items}=require('./public/game')
- for(const peak of [1,3,6])for(const key of ['scarf','petal','mushroom','rainhat','leafbow','bandana','brooch','proud','cheeky','zen']){
+ for(const peak of [1,3,6])for(const key of ['berry','honey','amber','collar','scarf','petal','mushroom','rainhat','leafbow','bandana','brooch','proud','cheeky','zen']){
   const scene=lemon({peak,owned:[key],wear:{[items[key][0]]:key}},'calm',0,{startFace:key})
   assert.ok(scene.startsWith('<svg'))
   assert.notEqual(scene.replace(/mimo\d+/g,'mimo'),lemon({peak}).replace(/mimo\d+/g,'mimo'),key)
@@ -105,4 +106,56 @@ test('Default scene follows the clock; purchased postcards and night remain unch
   assert.equal(companionBackground({wear:{Fondos:'mongolia'}},now),'mongolia')
   assert.equal(companionBackground({wear:{Fondos:'night'}},now),'night')
  }
+})
+
+const {score:motionAt}=require('./public/motion')
+
+test('Natural performances have distinct beats without equipped faces',()=>{
+ const at=(mood,t,dirt=0)=>motionAt(t,{mood,dirt,baby:true})
+ assert.ok(at('calm',1.8).gazeX>0&&at('calm',4.4).gazeX<0)
+ assert.equal(at('calm',2).butterfly,1)
+ assert.equal(at('calm',2).lift,0)
+ assert.ok(at('sad',2.2).sigh>.9)
+ assert.ok(at('sad',4).tear>.9)
+ assert.ok(at('sad',5).raiseL>.45)
+ assert.ok(at('low',4.15,3).dust>.95)
+ assert.equal(at('low',4.15,3).tear,0)
+ assert.ok(at('low',16,3).tear>.95)
+ assert.ok(at('cheer',.96).lift>11)
+ assert.equal(at('cheer',2.4).lift,0)
+ assert.equal(at('sleep',2,3).dust,0)
+ assert.equal(at('sleep',2,3).lift,0)
+ assert.notEqual(at('sleep',2).stretch,at('sleep',4).stretch)
+})
+
+test('All loops and rewards stay finite, return to rest and keep their feet above ground',()=>{
+ const acts=['snuggle','hello','spin','giggle','level','skin','sport','clase','take','reward']
+ for(const mood of ['calm','cheer','sad','low','sleep']){
+  for(let i=0;i<720;i++){
+   const t=i/30,options={mood,dirt:mood==='low'?3:0,face:'',baby:true}
+   const pose=motionAt(t,options)
+   assert.ok(Object.values(pose).every(Number.isFinite))
+   assert.ok(pose.lift>=0&&pose.kickL>=0&&pose.kickR>=0)
+   if(i%30===0)for(const kind of acts){
+    const sample=age=>motionAt(t,options,{kind,age,side:1})
+    assert.ok(Object.values(sample(.6)).every(Number.isFinite))
+    assert.ok(sample(.6).lift<=22)
+    assert.deepEqual(sample(1.95),pose)
+   }
+  }
+ }
+})
+
+test('No ambient insect competes with Marlon, sleep or an equipped expression',()=>{
+ for(const option of [{dog:true},{face:'love'},{mood:'sleep'}]){
+  assert.equal(motionAt(2,{mood:'calm',...option}).butterfly,0)
+ }
+})
+
+test('Trying a natural state in the shop bypasses equipped faces without changing them',()=>{
+ const pet={owned:['love','happy'],faces:['love','happy']}
+ const preview=lemon(pet,'sad',0,{natural:true})
+ assert.match(preview,/data-emote="sigh"/)
+ assert.match(preview,/data-face="" data-faces="" data-preview="true"/)
+ assert.match(lemon(pet,'calm'),/data-faces="love,happy"/)
 })
