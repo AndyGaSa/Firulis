@@ -3,7 +3,7 @@ const tourSteps=[
  [3,'Prepara tu rutina','Pulsa «Añadir» para elegir el nombre, la cantidad, la hora y los días. Activa «Aviso» en cada toma y da permiso desde la campana.'],
  [1,'Elige tus metas','Ajusta los pasos diarios y los días de ejercicio por semana. Clase y ejercicio en la misma fecha cuentan como un día.'],
  [2,'Sigue tu crecimiento','Guarda una foto, una medida o una nota al mes. Verás cuánto ha cambiado desde la última vez.'],
- [0,'Cuida de Mimo','Cada 10 puntos subes de nivel. Ganas 10 monedas por nivel nuevo para la tienda. Si pierdes puntos al pasar 28 días, Mimo puede ponerse triste. Un cuidado de hoy lo anima.']
+ [0,'Cuida de Mimo','Los primeros niveles requieren 2, 4, 6, 6 y 8 puntos. Después son 10 por nivel. Ganas 10 monedas por nivel nuevo para la tienda. Si pierdes puntos al pasar 28 días, Mimo puede ponerse triste. Un cuidado de hoy lo anima.']
 ]
 const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
 const ios=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)

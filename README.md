@@ -14,7 +14,7 @@ En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el
 
 ## Puntos
 
-Cada día de ejercicio o clase suma dos puntos. Skincare, alcanzar la meta de pasos y registrar medicación pautada suman uno cada uno al día. El nivel se recalcula cada diez puntos sobre los últimos 28 días, con las metas vigentes. No dupliques dosis.
+Cada día de ejercicio o clase suma dos puntos. Skincare, alcanzar la meta de pasos y registrar medicación pautada suman uno cada uno al día. El nivel se recalcula sobre los últimos 28 días: subir del nivel 1 cuesta 2 puntos; después 4, 6, 6, 8 y otros 10 por nivel a partir del 6. Las compras y el nivel máximo histórico se conservan. No dupliques dosis.
 
 ## Web Push
 
@@ -42,4 +42,4 @@ Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios,
 
 El limón crece al alcanzar los niveles 3 y 6. Cada máximo nuevo concede 10 monedas para artículos virtuales. Al perder nivel se entristece y un cuidado de hoy lo anima. El inventario y la etapa alcanzada se conservan. Todas las cuentas, nuevas y antiguas, reciben 11 monedas iniciales adicionales y pueden elegir gratis un fondo que aún no posean. El saldo se reconstruye de forma determinista; el fondo de regalo queda registrado en el inventario y solo se concede una vez. No se modifican las compras anteriores.
 
-En Pelo se puede guardar una foto al mes, con o sin longitud. El navegador genera una copia JPEG de hasta 1080 píxeles en el lado mayor. Las fotos se guardan en la misma base SQLite, separadas por cuenta. Borrar una foto del registro activo no elimina copias de seguridad antiguas. Protege y limita la retención de los backups. Los datos se almacenan sin cifrado de aplicación.
+En Pelo se puede guardar una foto al mes, con o sin longitud. La gráfica de evolución muestra las medidas mensuales reales, incluyendo los meses sin medición como huecos temporales, y permite tocar cada punto para consultar sus centímetros. El navegador genera una copia JPEG de hasta 1080 píxeles en el lado mayor. Las fotos se guardan en la misma base SQLite, separadas por cuenta. Borrar una foto del registro activo no elimina copias de seguridad antiguas. Protege y limita la retención de los backups. Los datos se almacenan sin cifrado de aplicación.

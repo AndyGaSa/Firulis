@@ -24,6 +24,18 @@ function routinePoints(state,now=new Date()){
  }
  return points
 }
+// Early rewards come faster; after reaching level 6, every level costs ten.
+const LEVEL_COSTS=[2,4,6,6,8]
+function levelProgress(points){
+ let level=1,progress=Math.max(0,Number.isFinite(points)?Math.floor(points):0)
+ while(level<=LEVEL_COSTS.length&&progress>=LEVEL_COSTS[level-1]){
+  progress-=LEVEL_COSTS[level-1]
+  level++
+ }
+ if(level>LEVEL_COSTS.length){level+=Math.floor(progress/10);progress%=10}
+ const needed=LEVEL_COSTS[level-1]||10
+ return {level,progress,needed,remaining:needed-progress,fraction:progress/needed}
+}
 // The grant is a fixed balance component, never an increment to stored coins.
 const STARTER_COINS=11
 function itemPrice(key,pet){
@@ -31,7 +43,7 @@ function itemPrice(key,pet){
  return slot==='Fondos'&&!pet.freeBackground&&!pet.owned.includes(key)?0:cost
 }
 function wallet(state,previous,action){
- const peak=Math.max(previous?.peak||1,1+Math.floor(routinePoints(state)/10))
+ const peak=Math.max(previous?.peak||1,levelProgress(routinePoints(state)).level)
  const owned=[...(previous?.owned||[])]
  const wear={...previous?.wear}
  let freeBackground=previous?.freeBackground||null
@@ -52,7 +64,7 @@ function wallet(state,previous,action){
  }
  return {peak,coins,owned,wear,freeBackground}
 }
-if(typeof module!=='undefined')module.exports={wallet,routinePoints,items,itemPrice,STARTER_COINS}
+if(typeof module!=='undefined')module.exports={wallet,routinePoints,items,itemPrice,STARTER_COINS,levelProgress}
 
 // Count completed days only. Missing today's routine is not a missed day.
 function dirtLevel(state,today){

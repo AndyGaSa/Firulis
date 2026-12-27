@@ -99,3 +99,50 @@ async function copyHealth(id){
   sheet.querySelector('[data-a="copyHealth:'+id+'"]').textContent='✓ Copiado'
  }catch{el.hidden=false;el.style.userSelect='all'}
 }
+
+// Real measurements only; a photo without a length is not a zero-centimeter point.
+function hairSeries(hair){
+ return Object.entries(hair||{}).filter(([month,value])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&typeof value?.cm==='number'&&Number.isFinite(value.cm)&&value.cm>=0&&value.cm<=500)
+ .sort(([a],[b])=>a.localeCompare(b))
+ .map(([month,value])=>({month,cm:value.cm,index:Number(month.slice(0,4))*12+Number(month.slice(5,7))}))
+}
+const hairNumber=n=>Number(n.toFixed(1)).toLocaleString('es')
+let hairChartMonth
+function hairMonthLabel(month,short=false){
+ return new Date(month+'-01T12:00:00Z').toLocaleDateString('es',{month:short?'short':'long',year:short?'2-digit':'numeric',timeZone:'UTC'})
+}
+function hairChart(hair){
+ const series=hairSeries(hair)
+ if(!series.length)return ''
+ const first=series[0],last=series.at(-1),selected=series.find(p=>p.month===hairChartMonth)||last
+ const values=series.map(p=>p.cm),min=Math.min(...values),max=Math.max(...values)
+ const padding=Math.max(.5,(max-min)*.2)
+ const bottom=Math.max(0,min-padding),top=Math.max(bottom+1,max+padding)
+ const left=45,right=303,yTop=17,yBottom=129
+ const x=p=>last.index===first.index?(left+right)/2:left+(p.index-first.index)/(last.index-first.index)*(right-left)
+ const y=p=>yBottom-(p.cm-bottom)/(top-bottom)*(yBottom-yTop)
+ const line=series.map((p,i)=>(i?'L':'M')+x(p).toFixed(2)+' '+y(p).toFixed(2)).join(' ')
+ const area=series.length>1?`<path d="${line} L${x(last)} ${yBottom} L${x(first)} ${yBottom} Z" fill="url(#hairArea)"/>`:''
+ const labels=series.length<=4?series:[...new Set([0,Math.round((series.length-1)/3),Math.round(2*(series.length-1)/3),series.length-1])].map(i=>series[i])
+ // Drop intermediate labels that would overlap on an irregular date axis.
+ const spaced=labels.filter((p,i)=>i===0||i===labels.length-1||x(p)-x(labels[i-1])>60&&x(last)-x(p)>60)
+ const delta=last.cm-first.cm
+ return `<section class="hairChart" aria-label="Gráfico de longitud del pelo">
+ <div class="row"><div><small>ÚLTIMA MEDIDA</small><strong>${hairNumber(last.cm)} <span>cm</span></strong></div>${series.length>1?`<span class="hairChange">${delta>0?'+':''}${hairNumber(delta)} cm <small>desde ${hairMonthLabel(first.month,true)}</small></span>`:'<small>Primera medida</small>'}</div>
+ <svg class="hairPlot" viewBox="0 0 320 158" role="group" aria-label="Evolución mensual en centímetros">
+ <defs><linearGradient id="hairArea" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#aa95e7" stop-opacity=".33"/><stop offset="1" stop-color="#aa95e7" stop-opacity=".03"/></linearGradient></defs>
+ ${[top,(top+bottom)/2,bottom].map(v=>{const yy=y({cm:v});return `<line x1="${left}" y1="${yy}" x2="${right}" y2="${yy}" stroke="#e9e3f3" stroke-dasharray="3 4"/><text x="36" y="${yy+4}" text-anchor="end" fill="#746b87" font-size="10">${hairNumber(v)}</text>`}).join('')}
+ ${area}${series.length>1?`<path d="${line}" fill="none" stroke="#8466c2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+ ${series.map(p=>`<g class="hairPoint" role="button" tabindex="0" data-a="hairPoint:${p.month}" aria-pressed="${p===selected}" aria-label="${hairMonthLabel(p.month)}, ${hairNumber(p.cm)} centímetros"><title>${hairMonthLabel(p.month)}: ${hairNumber(p.cm)} cm</title><circle cx="${x(p)}" cy="${y(p)}" r="13" fill="transparent"/><circle class="hairDot" cx="${x(p)}" cy="${y(p)}" r="4.3" fill="#8466c2" stroke="white" stroke-width="1.5"/></g>`).join('')}
+ ${spaced.map(p=>`<text x="${x(p)}" y="149" text-anchor="${p===first&&p!==last?'start':p===last&&p!==first?'end':'middle'}" fill="#746b87" font-size="10">${hairMonthLabel(p.month,true).replace('.','')}</text>`).join('')}
+ </svg><div id="hairChartDetail" class="hairChartDetail" aria-live="polite">${hairMonthLabel(selected.month)} · <b>${hairNumber(selected.cm)} cm</b></div></section>`
+}
+function selectHairPoint(month){
+ const point=hairSeries(S.hair).find(p=>p.month===month)
+ if(!point)return
+ hairChartMonth=month
+ document.querySelectorAll('.hairPoint').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.a==='hairPoint:'+month)))
+ const detail=document.querySelector('#hairChartDetail')
+ if(detail)detail.innerHTML=hairMonthLabel(month)+' · <b>'+hairNumber(point.cm)+' cm</b>'
+}
+if(typeof module!=='undefined')module.exports={hairSeries,hairChart}

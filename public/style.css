@@ -249,3 +249,15 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .lemon[data-emote=surprise] .mimo-brows{opacity:.6;translate:0 -3px}
 .lemon .tongue{transform-box:fill-box;transform-origin:center;transition:opacity .25s,scale .4s ease-in-out}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
+.homeLogo{background:transparent;padding:0;color:inherit;min-height:44px;text-align:left}
+.homeLogo:focus-visible{outline:2px solid #8466c2;outline-offset:3px}
+.hairChart{padding:16px 13px 10px;margin:9px 0 16px;border:1px solid #eee8f5;border-radius:22px;background:#fff;box-shadow:0 2px 6px #30254f07}
+.hairChart strong{display:block;color:#544194;font-size:26px;letter-spacing:-.7px;line-height:1.3}
+.hairChart strong span{font-size:15px;font-weight:600;letter-spacing:0}
+.hairChart .hairChange{color:#554197;background:#f2ecff;padding:7px 10px;border-radius:14px;text-align:right;font-size:15px;font-weight:700}
+.hairChart .hairChange small{font-weight:400;font-size:11px}
+.hairPlot{display:block;width:100%;height:auto;margin:8px 0 0;overflow:visible}
+.hairPoint{cursor:pointer;outline:none}
+.hairPoint .hairDot{transition:r .18s,fill .18s}
+.hairPoint[aria-pressed=true] .hairDot,.hairPoint:focus-visible .hairDot{r:6;fill:#554197;stroke:#e6dcfc;stroke-width:2}
+.hairChartDetail{color:#605472;text-align:center;border-top:1px solid #f1edf7;padding:8px 3px 1px;font-size:13px;font-weight:400}

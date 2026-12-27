@@ -73,11 +73,14 @@ test('Level rewards persist and cannot be farmed by undoing a habit',()=>{
   state.days[key]={sport:true}
  }
  const first=wallet(state)
- assert.equal(first.coins,21)
+ assert.equal(first.peak,3)
+ assert.equal(first.coins,31)
  const bought=wallet(state,first,'marlon')
- assert.equal(bought.coins,11)
+ assert.equal(bought.coins,21)
  assert.equal(bought.wear.Amigos,'marlon')
- assert.throws(()=>wallet(state,bought,'crown'))
+ const second=wallet(state,bought,'flag')
+ assert.equal(second.coins,11)
+ assert.throws(()=>wallet(state,second,'crown'))
  const lower=wallet({...state,days:{}},bought)
  assert.deepEqual(wallet(state,lower),bought)
  assert.deepEqual(wallet(state,bought,'marlon').wear,{})
