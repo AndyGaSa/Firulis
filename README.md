@@ -40,6 +40,6 @@ Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye
 
 Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación.
 
-El limón crece al alcanzar los niveles 3 y 6. Cada máximo nuevo concede 10 monedas para artículos virtuales. Al perder nivel se entristece y un cuidado de hoy lo anima. El inventario y la etapa alcanzada se conservan.
+El limón crece al alcanzar los niveles 3 y 6. Cada máximo nuevo concede 10 monedas para artículos virtuales. Al perder nivel se entristece y un cuidado de hoy lo anima. El inventario y la etapa alcanzada se conservan. Todas las cuentas, nuevas y antiguas, reciben 11 monedas iniciales adicionales y pueden elegir gratis un fondo que aún no posean. El saldo se reconstruye de forma determinista; el fondo de regalo queda registrado en el inventario y solo se concede una vez. No se modifican las compras anteriores.
 
 En Pelo se puede guardar una foto al mes, con o sin longitud. El navegador genera una copia JPEG de hasta 1080 píxeles en el lado mayor. Las fotos se guardan en la misma base SQLite, separadas por cuenta. Borrar una foto del registro activo no elimina copias de seguridad antiguas. Protege y limita la retención de los backups. Los datos se almacenan sin cifrado de aplicación.

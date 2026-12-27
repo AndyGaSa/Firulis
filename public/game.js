@@ -3,10 +3,15 @@ const items={
  marlon:['Amigos','Marlon',10],flag:['Bandera','Argentina',10],
  shades:['Gafas','De sol',10],round:['Gafas','Redondas',5],
  cap:['Gorros','Gorro de lana',10],crown:['Gorros','Corona',15],
+ stars:['Gafas','Estrellitas',7], beret:['Gorros','Boina',7],
+ bow:['Cuello','Pajarita',5], scarf:['Cuello','Bufanda',7],
+ flower:['Adornos','Flor',5], headphones:['Adornos','Auriculares',10],
  beach:['Fondos','Costa',10],night:['Fondos','Noche estrellada',10],
  alcala:['Fondos','Alcalá de Henares',5],bcn:['Fondos','Barcelona',5],
  rio:['Fondos','Brasil · Río',5],tigre:['Fondos','Tigre · Argentina',5],
- love:['Emociones','Enamorado',5],happy:['Emociones','Risa',5]
+ love:['Emociones','Enamorado',5],happy:['Emociones','Risa',5],
+ sleepy:['Emociones','Soñoliento',5], wink:['Emociones','Guiño',5],
+ curious:['Emociones','Curioso',5], shy:['Emociones','Tímido',5]
 }
 function routinePoints(state,now=new Date()){
  const today=now.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
@@ -19,25 +24,35 @@ function routinePoints(state,now=new Date()){
  }
  return points
 }
+// The grant is a fixed balance component, never an increment to stored coins.
+const STARTER_COINS=11
+function itemPrice(key,pet){
+ const [slot,,cost]=items[key]
+ return slot==='Fondos'&&!pet.freeBackground&&!pet.owned.includes(key)?0:cost
+}
 function wallet(state,previous,action){
  const peak=Math.max(previous?.peak||1,1+Math.floor(routinePoints(state)/10))
  const owned=[...(previous?.owned||[])]
  const wear={...previous?.wear}
- let coins=(peak-1)*10-owned.reduce((sum,key)=>sum+items[key][2],0)
+ let freeBackground=previous?.freeBackground||null
+ // A previously purchased background remains paid; only the first unowned background is free.
+ let coins=STARTER_COINS+(peak-1)*10-owned.reduce((sum,key)=>sum+(key===freeBackground?0:items[key][2]),0)
  if(action){
   if(typeof action!=='string'||!Object.hasOwn(items,action))throw Error('Artículo desconocido')
-  const [slot,,cost]=items[action]
+  const [slot]=items[action]
   if(!owned.includes(action)){
+   const cost=itemPrice(action,{owned,freeBackground})
    if(cost>coins)throw Error('Faltan monedas')
    coins-=cost
+   if(slot==='Fondos'&&!freeBackground)freeBackground=action
    owned.push(action)
   }
   if(wear[slot]===action)delete wear[slot]
   else wear[slot]=action
  }
- return {peak,coins,owned,wear}
+ return {peak,coins,owned,wear,freeBackground}
 }
-if(typeof module!=='undefined')module.exports={wallet,routinePoints}
+if(typeof module!=='undefined')module.exports={wallet,routinePoints,items,itemPrice,STARTER_COINS}
 
 // Count completed days only. Missing today's routine is not a missed day.
 function dirtLevel(state,today){

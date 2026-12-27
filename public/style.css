@@ -200,3 +200,23 @@ input,textarea{font-size:16px}
 @keyframes showFlag{0%,100%{transform:rotate(10deg)}25%,70%{transform:rotate(-12deg)}48%{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
 dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not([hidden]){display:block;margin:10px 0}dialog li{margin-bottom:14px}
+/* Starter gift and coordinated accessory gestures. */
+.starterGift{background:#fff5df;border:1px solid #f3d9a1;border-radius:15px;padding:12px;margin:12px 0;color:#754d26}
+.starterGift small{display:block;color:#805f3d;margin-top:3px;line-height:1.35}
+.starterGift button{margin-top:5px;padding:6px 0;color:#69499d}
+.lemon[data-emote=shy] .face{translate:-3px 4px;rotate:-7deg}
+.lemon[data-emote=shy] .blink{scale:.82;transform-origin:center}
+.lemon[data-emote=shy] .affection{opacity:1;animation:floatHeart 1.6s ease-out 1}
+.lemon[data-emote=stretch] .bob{animation:stretchMimo 1.5s ease-in-out 1}
+.lemon[data-emote=stretch] .handLeft{animation:littleHands .75s ease-in-out 2}
+.lemon .flower{animation:flowerNod 3s ease-in-out infinite}
+.lemon .scarfTail{transform-origin:12px 6px;animation:scarfFlutter 2.8s ease-in-out infinite alternate}
+.lemon .bowTie{transform-origin:center;animation:bowWiggle 4s ease-in-out infinite}
+.lemon[data-emote=delight] .headphones{animation:bowWiggle .6s ease-in-out 3}
+@keyframes stretchMimo{40%{transform:scale(.94,1.10) translateY(-4px)}70%{transform:scale(1.05,.96)}}
+@keyframes flowerNod{50%{transform:rotate(12deg)}}
+@keyframes scarfFlutter{to{transform:rotate(12deg)}}
+@keyframes bowWiggle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.lemon .littleFlag{animation:none}
+.scene.flagDemo .lemon .littleFlag{animation:none}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}

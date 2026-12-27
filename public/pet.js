@@ -42,15 +42,19 @@ function sprout(baby,adult,sad){
  ${adult?`<g transform="translate(-2 -2)" fill="#fff8d7" stroke="#d49747" stroke-width=".8">${[0,72,144,216,288].map(a=>`<ellipse rx="4" ry="7" cy="-7" transform="rotate(${a})"/>`).join('')}<circle r="3.5" fill="#ffc555"/></g>`:''}</g></g>`
 }
 function accessories(has){
- const glasses=has('round')||has('shades')
+ const glasses=has('round')||has('shades')||has('stars')
  return `${glasses?`<g stroke="#90522f" stroke-width="2.8" fill="none"><path d="M-6-2Q0-7 6-2M-40-4H-48M40-4H48"/>
- ${[-23,23].map(x=>has('round')?`<circle cx="${x}" cy="-2" r="17"/>`:`<g transform="translate(${x} 0) scale(1.25)"><path d="${heartPath}" fill="#653c32" stroke="#d37c56"/><path d="M-10-5l3-3" stroke="#edb995"/></g>`).join('')}</g>`:''}
+ ${[-23,23].map(x=>has('round')?`<circle cx="${x}" cy="-2" r="17"/>`:has('stars')?`<path transform="translate(${x} -2)" d="M0-17L5-6 17-5 8 3 11 15 0 9-11 15-8 3-17-5-5-6Z" fill="#ffda80" stroke="#b98146"/>`:`<g transform="translate(${x} 0) scale(1.25)"><path d="${heartPath}" fill="#653c32" stroke="#d37c56"/><path d="M-10-5l3-3" stroke="#edb995"/></g>`).join('')}</g>`:''}
  ${has('cap')?`<g stroke="#bc6860" fill="#f3a198"><path d="M-43-32Q-35-88 21-62Q38-53 40-28"/>
  <path d="M-24-38Q-23-54-12-64M-5-40Q-4-59-1-63M14-39Q16-51 9-60" stroke="#ffcdba" fill="none"/>
- <path d="M-48-36Q0-56 46-33L45-22Q0-40-48-24Z" fill="#ffbead"/><circle cx="-23" cy="-63" r="11" fill="#ffd7c7"/></g>`:has('crown')?`<g fill="#ffce56"><path d="M-25-34L-30-59L-13-49L0-69L13-49L30-59L25-34Q0-39-25-34Z"/><path d="M0-57L6-49L0-42L-6-49Z" fill="#ff9690"/>${[-30,0,30].map(x=>`<circle cx="${x}" cy="${x?-59:-69}" r="4"/>`).join('')}</g>`:''}`
+ <path d="M-48-36Q0-56 46-33L45-22Q0-40-48-24Z" fill="#ffbead"/><circle cx="-23" cy="-63" r="11" fill="#ffd7c7"/></g>`:has('crown')?`<g fill="#ffce56"><path d="M-25-34L-30-59L-13-49L0-69L13-49L30-59L25-34Q0-39-25-34Z"/><path d="M0-57L6-49L0-42L-6-49Z" fill="#ff9690"/>${[-30,0,30].map(x=>`<circle cx="${x}" cy="${x?-59:-69}" r="4"/>`).join('')}</g>`:has('beret')?`<g class="beret" fill="#b9a2d9" stroke="#81669b"><path d="M-39-29Q-47-43-23-54Q4-66 31-48Q53-33 23-26Q-1-38-39-29Z"/><path d="M-36-30Q-3-39 28-28L25-22Q-3-30-35-24Z" fill="#9178b9"/><path d="M-1-56l-2-6" fill="none"/></g>`:''}
+ ${has('flower')?`<g transform="translate(43 -29)"><g class="flower" fill="#f3a5b7" stroke="#bd7489" stroke-width="1.6">${[0,72,144,216,288].map(a=>`<ellipse cy="-7" rx="5" ry="8" transform="rotate(${a})"/>`).join('')}<circle r="4.3" fill="#ffdd86"/></g></g>`:''}
+ ${has('headphones')?`<g class="headphones" stroke="#9e79aa"><path d="M-61-7Q-66-56 0-58Q66-56 61-7" fill="none" stroke-width="5"/><rect x="-68" y="-19" width="13" height="28" rx="5" fill="#c6a9dc"/><rect x="55" y="-19" width="13" height="28" rx="5" fill="#c6a9dc"/><path d="M-63-13v16M63-13v16" stroke="#e9d8f6"/></g>`:''}
+ ${has('bow')?`<g transform="translate(0 28)"><g class="bowTie" fill="#e69a9e" stroke="#ad6869"><path d="M0 0Q-16-13-19-9L-18 9Q-14 13 0 0Q16-13 19-9L18 9Q14 13 0 0Z"/><rect x="-4" y="-4" width="8" height="8" rx="3" fill="#f7c3ad"/></g></g>`:''}
+ ${has('scarf')?`<g transform="translate(0 30)" stroke="#668e89" stroke-width="1.8" fill="#a5cebc"><path d="M-32-7Q0 3 33-7L31 3Q0 15-31 3Z"/><path class="scarfTail" d="M14 4Q26 10 28 24L18 27Q16 15 7 8Z"/><path d="M18 24l9-3M-23-3l1 7M-10 0v7M3 0v8" stroke="#e9f2cf"/></g>`:''}`
 }
 function argentina(id){
- return `<g transform="translate(30 25) rotate(15)"><g class="littleFlag">
+ return `<g transform="translate(27 153) scale(.65)" stroke="#99643b" stroke-linecap="round"><ellipse cx="0" cy="3" rx="15" ry="4" fill="#ae7281" opacity=".23" stroke="none"/><path d="M-9 3Q-7-2 0-2Q7-2 9 3Z" fill="#d9aa75" stroke-width="2"/><g class="littleFlag">
  <path d="M0 5V-68" stroke="#99643b" stroke-width="3"/><circle cy="-69" r="2.4" fill="#e1ae65" stroke-width="1.2"/>
  <g class="wave" stroke-width="1.1">
  <path d="M1-66C18-73 29-59 46-65L46-36C29-30 18-44 1-37Z" fill="#acd1e5" stroke="#8797a0"/>
@@ -85,19 +89,21 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  const id='mimo'+ ++sceneId,adult=peak>=6,baby=peak<3,sad=['low','sad'].includes(feeling)
  const travel=destinations.includes(wear.Fondos)
  const scale=(baby?.79:adult?1.03:.94)*(travel?.77:1)
+ const restingEmote=sad?'sigh':({sleepy:'sleepy',wink:'wink',curious:'surprise',shy:'shy',happy:'giggle'}[wear.Emociones]||'calm')
  const eye=x=>`<g transform="translate(${x} -3)">${sad?'<path d="M-5-7Q-1-6 3-10" fill="none" stroke="#71432b"/><circle cy="2" r="3.3"/>':has('love')?`<path d="${heartPath}" transform="scale(.56)" fill="#d86a61"/>`:has('happy')?'<path d="M-5 0Q0-8 5 0" fill="none" stroke="#69391f" stroke-width="3"/>':'<circle r="3.35"/>'}</g>`
  const body='M-74 2C-74-7-65-7-60-15C-33-57 33-57 60-15C65-7 74-7 74 2Q74 11 63 15C43 59-43 59-63 15Q-74 11-74 2Z'
  const foot=x=>`<g transform="translate(${x} 45)"><ellipse class="toe" rx="9" ry="7" fill="#ffe1aa"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2"/></g>`
- return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${sad?'sigh':'calm'}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
+ return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
  <defs>
  <radialGradient id="${id}skin" cx=".4" cy=".35" r=".7"><stop stop-color="#ffed95"/><stop offset=".76" stop-color="#ffdc64"/><stop offset="1" stop-color="#f8c350"/></radialGradient>
  <radialGradient id="${id}blush"><stop stop-color="#f48c58" stop-opacity=".85"/><stop offset="1" stop-color="#f48c58" stop-opacity="0"/></radialGradient>
  <pattern id="${id}grain" width="72" height="72" patternUnits="userSpaceOnUse"><image width="72" height="72" href="/paper.png"/></pattern>
  </defs>
  ${backdrop(wear.Fondos)}
+ ${has('flag')?argentina(id):''}
  <ellipse cx="130" cy="155" rx="${scale*63}" ry="7" fill="#ae7281" opacity=".23"/>
  ${has('marlon')?marlon():''}
- <g transform="translate(${has('flag')?116:130} 154) scale(${scale})" stroke="#a46330" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="translate(130 154) scale(${scale})" stroke="#a46330" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
  <g transform="translate(0 -45)"><g class="lively">
  <g class="bob">
  <path fill="url(#${id}skin)" d="${body}"/>
@@ -116,13 +122,13 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  <path class="tongue" d="M-2 4Q0 12 3 4Z" stroke-width="1" fill="#ff928b"/>
  <path class="frown" d="M-5 5Q0-1 5 5"/></g>
  <circle class="gasp" cy="4" r="3"/>
- </g>${accessories(key=>['round','shades'].includes(key)&&has(key))}</g>
- ${accessories(key=>['cap','crown'].includes(key)&&has(key))}
+ </g>${accessories(key=>['round','shades','stars'].includes(key)&&has(key))}</g>
+ ${accessories(key=>['cap','crown','beret','flower','headphones'].includes(key)&&has(key))}
  <path d="${body}" fill="url(#${id}grain)" opacity=".095" stroke="none" style="pointer-events:none"/>
  <g transform="translate(-23 21)"><path class="handLeft" d="M0 0Q11-13 18-3Q24 5 13 19" fill="none"/></g>
+ ${accessories(key=>['bow','scarf'].includes(key)&&has(key))}
  <g class="freePaw">
- ${has('flag')?argentina(id):''}
- ${adult&&!has('flag')?'<g transform="translate(51 1)"><path class="handRight" d="M-5-6Q5-29 17-17Q32-4 5 14" fill="#ffdb6d"/></g>':`<g transform="translate(23 21)"><path class="handRight" d="${has('flag')?'M-8 13Q-18 3-12-4Q-4-12 6 1Q14 13-8 13':'M0 0Q-11-13-18-3Q-24 5-13 19'}" fill="${has('flag')?'#ffde72':'none'}"/></g>`}
+ ${adult?'<g transform="translate(51 1)"><path class="handRight" d="M-5-6Q5-29 17-17Q32-4 5 14" fill="#ffdb6d"/></g>':`<g transform="translate(23 21)"><path class="handRight" d="M0 0Q-11-13-18-3Q-24 5-13 19" fill="none"/></g>`}
  </g>
  <path class="affection" d="${heartPath}" transform="translate(60 -32) scale(.7)" fill="#f4968a" stroke="#db7068"/>
  </g>
@@ -141,17 +147,20 @@ function shop(preview,section,replay=false){
  const look=chosen?{...pet,wear:{...pet.wear,[slot]:preview}}:pet
  // Preview the flag immediately, even during Marlon's greeting.
  const equipped=pet.wear[slot]===preview,owned=pet.owned.includes(preview)
- const action=owned?(equipped?'Quitar':'Equipar'):'Comprar · '+chosen?.[2]+' monedas'
+ const price=chosen?itemPrice(preview,pet):0
+ const action=owned?(equipped?'Quitar':'Equipar'):price===0?'Elegir gratis':'Comprar · '+price+' monedas'
  modal('Tienda de Mimo',`<div class="boutique">
  <div class="row"><b>${stage(pet.peak)}</b><b class="cash">${coin()} ${pet.coins} monedas</b></div>
  <div class="scene ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,preview?'calm':mood(),dirtLevel(S,today()))}</div>
  ${demo?btn('replay:'+preview,'↻ Repetir animación','plain replay'):''}
- ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${!owned&&pet.coins<chosen[2]?'<small>Faltan '+(chosen[2]-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
+ ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${!owned&&pet.coins<price?'<small>Faltan '+(price-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
+ ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
  <div class="goods">${Object.entries(items).filter(([,v])=>groupOf(v[0])===category).map(([id,[group,title,price]])=>
- btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>${coin()} ${price} monedas</small>${pet.wear[group]===id?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div>
+ btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${pet.wear[group]===id?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div>
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
+ if(chosen&&slot==='Emociones')sheet.querySelector('.scene .lemon').dataset.until=Date.now()+3200
  if(demo){
   const svg=sheet.querySelector('.scene .lemon')
   svg.dataset.emote=preview==='marlon'?'giggle':'wink'
@@ -165,11 +174,15 @@ function emote(svg,reason){
  if(!svg)return
  const down=svg.matches('.sad,.low')
  const choices=reason==='reward'?['delight']:reason==='touch'?['delight','kiss','wink','giggle','play']:
-  down?['sigh','sniff']:['calm','wink','giggle','look','surprise','sleepy','delight']
+  down?['sigh','sniff']:['calm','wink','giggle','look','surprise','sleepy','delight','shy','stretch',svg.dataset.resting||'calm']
+ if(!reason&&!down&&svg.dataset.resting&&svg.dataset.resting!=='calm'&&svg.dataset.emote!==svg.dataset.resting){
+  svg.dataset.emote=svg.dataset.resting
+  return
+ }
  const pool=choices.filter(x=>x!==svg.dataset.emote)
  svg.dataset.emote=pool[Math.floor(Math.random()*pool.length)]||choices[0]
  if(svg.dataset.emote==='play')setTimeout(()=>{
-  if(svg.dataset.emote==='play')svg.dataset.emote='calm'
+  if(svg.dataset.emote==='play')svg.dataset.emote=svg.dataset.resting||'calm'
  },850)
  if(reason){
   svg.dataset.until=Date.now()+2200
@@ -186,7 +199,7 @@ function idle(){
 
    if(svg.dataset.until){
     delete svg.dataset.until
-    svg.dataset.emote=svg.matches('.sad,.low')?'sigh':'calm'
+    svg.dataset.emote=svg.dataset.resting||'calm'
    }else emote(svg)
   })
  }
@@ -206,7 +219,7 @@ function grime(level){
 function playOnce(svg,preview){
  const play=(selector,frames,ms)=>svg.querySelector(selector)?.animate(frames,{duration:ms,easing:'ease-in-out'})
  if(preview==='flag'){
-  play('.littleFlag',[0,-15,6,-12,4,0].map(x=>({transform:'rotate('+x+'deg)'})),2700)
+  play('.wave',[0,-5,4,-4,3,0].map(x=>({transform:'skewY('+x+'deg)'})),2700)
  }else{
   play('.cuddle',[{opacity:1},{opacity:0,offset:.24},{opacity:0,offset:.83},{opacity:1}],5400)
   play('.puppy',[{opacity:0},{opacity:1,transform:'translateX(10px)',offset:.24},{opacity:1,transform:'translateX(-158px)'},{opacity:1,transform:'translateX(10px)',offset:.83},{opacity:0}],5400)
