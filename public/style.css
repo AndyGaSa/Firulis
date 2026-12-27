@@ -219,19 +219,23 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .lemon .littleFlag{animation:none}
 .scene.flagDemo .lemon .littleFlag{animation:none}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
-/* Small pencil glyphs, generous touch targets; no nested interactive controls. */
+/* A single header pencil. Tap card content to edit, or use its separate quick action. */
 .headerActions{display:flex;align-items:center;gap:0}
 .editPencil{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;padding:8px;background:transparent;color:#66529f;border-radius:14px}
 .editPencil:active,.editPencil:focus-visible{background:#eee9fb}
-.cardActions{display:flex;align-items:center;gap:2px;flex-shrink:0}
-.cardActions .compact{padding:9px 8px}
-.stepsCard{gap:4px;padding-right:8px}
-.stepsMain{display:flex;align-items:center;flex:1;min-width:0;gap:10px;padding:0;text-align:left;background:none}
+.editableCard{padding:0;gap:0}
+.editableCard.hasAction{padding-right:14px;gap:5px}
+.cardBody,.stepsMain{display:flex;align-items:center;flex:1;min-width:0;gap:10px;padding:14px;text-align:left;background:none;border-radius:20px}
+.cardBody{font-weight:400;align-self:stretch}
+.cardBody:active,.stepsMain:active{background:#f6f3fb;transform:none}
+.cardBody:focus-visible,.stepsMain:focus-visible,.hairPhotoButton:focus-visible{outline:2px solid #8466c2;outline-offset:-3px}
+.editableCard.hasAction>.compact{flex-shrink:0;padding:9px 10px}
+.stepsCard{padding:0}
 .stepsMain small{font-weight:400}
 .stepsMain .line{margin-top:7px}
-.hero .editPencil{background:#ffffff80}
-.hero .editPencil svg{position:static;width:18px;height:18px}
-@media(max-width:370px){.cardActions{gap:0}.cardActions .editPencil{width:44px;flex-basis:44px}.card{gap:5px}.headerActions .editPencil{padding:5px}}
+.hairPhotoButton{width:100%;display:block;padding:0;background:none;margin-bottom:12px}
+.hairPhotoButton img{display:block;margin:0}
+@media(max-width:370px){.editableCard.hasAction{padding-right:10px}.cardBody,.stepsMain{padding:10px;gap:6px}.headerActions .editPencil{padding:5px}}
 /* The eyes must blink around their own center, never around the SVG canvas. */
 .lemon .blink{transform-box:fill-box;transform-origin:center}
 .lemon .face{transform-box:fill-box;transform-origin:center}
@@ -261,3 +265,8 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .hairPoint .hairDot{transition:r .18s,fill .18s}
 .hairPoint[aria-pressed=true] .hairDot,.hairPoint:focus-visible .hairDot{r:6;fill:#554197;stroke:#e6dcfc;stroke-width:2}
 .hairChartDetail{color:#605472;text-align:center;border-top:1px solid #f1edf7;padding:8px 3px 1px;font-size:13px;font-weight:400}
+
+/* Keep the daily headline compact, leaving Mimo and the store untouched. */
+.info .horoscopeLabel{margin-top:5px;font-weight:650;font-size:12px}
+.info .horoscopeTitle{font-size:clamp(17px,4.7vw,21px);line-height:1.15;text-wrap:pretty;overflow-wrap:break-word;margin:5px 0 7px}
+#sheet select{display:block;width:100%;margin:7px 0 16px;padding:12px;min-height:44px;background:#f7f6fa;border:0;border-radius:16px;color:inherit;font:inherit}

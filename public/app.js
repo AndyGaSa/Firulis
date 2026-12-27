@@ -20,7 +20,6 @@ const logo='<div class="logo"><img alt="" src="/logo.png">Firulis</div>'
 const homeLogo='<button type="button" class="logo homeLogo" data-a="tab:0" aria-label="Firulis, ir a Hoy"><img alt="" src="/logo.png">Firulis</button>'
 const btn=(a,t,c='plain')=>`<button type="button" class="${c}" data-a="${a}">${t}</button>`
 const pencil=(action,label)=>`<button type="button" class="editPencil" data-a="${action}" aria-label="${esc(label)}" title="${esc(label)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z"/></svg></button>`
-const actions=(...buttons)=>`<div class="cardActions">${buttons.join('')}</div>`
 const bar=r=>`<div class="line"><i style="width:${Math.min(100,r*100)}%"></i></div>`
 const hero=t=>`<section class="hero"><div>${t}</div><svg viewBox="0 0 180 150" preserveAspectRatio="xMaxYMax slice"><circle cx="113" cy="65" r="44" fill="#ffe2a3"/><path fill="#ad9de5" d="M0 150Q130 70 180 85V150"/><path fill="#8875cb" d="M20 150Q130 90 180 120V150"/><g stroke="#44346f" stroke-width="3" fill="none"><path d="M125 160Q140 100 170 76M90 160Q100 120 86 98"/></g>${[[86,96],[166,76],[129,121]].map(([x,y])=>`<g transform="translate(${x} ${y})">${[0,60,120].map(a=>`<ellipse rx="6" ry="17" fill="#fffdf3" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffb547"/></g>`).join('')}</svg></section>`
 const field=(label,n,v='',type='text',attrs='')=>`<label>${label}<input name="${n}" type="${type}" value="${esc(v)}" required ${attrs}></label>`
@@ -98,7 +97,11 @@ async function showGoogle(){
 const day=d=>S.days[d]||{}
 const active=d=>day(d).sport||day(d).clase
 const planned=d=>S.meds.filter(m=>m.start<=d&&(!m.end||m.end>=d)&&m.week.includes(dt(d).getUTCDay())).sort((a,b)=>a.time.localeCompare(b.time))
-const card=(k,t,sub,action,c='')=>`<div class="card"><span class="icon ${c}">${icon(k)}</span><div class="grow"><b>${esc(t)}</b><small>${esc(sub)}</small></div>${action}</div>`
+// The card's main content is an actual button; quick actions remain separate.
+const card=(k,t,sub,action='',c='',edit='',label='Editar '+t)=>{
+ const content=`<span class="icon ${c}">${icon(k)}</span><span class="grow"><b>${esc(t)}</b><small>${esc(sub)}</small></span>`
+ return edit?`<div class="card editableCard ${action?'hasAction':''}"><button type="button" class="cardBody" data-a="${esc(edit)}" aria-label="${esc(label)}">${content}</button>${action}</div>`:`<div class="card">${content}${action}</div>`
+}
 const section=(t,a='')=>`<div class="row section"><h2>${t}</h2>${a}</div>`
 const toggle=(a,t,v)=>btn(a,(v?'✓ ':'＋ ')+t,'compact grow '+(v?'done':''))
 function score(){return routinePoints(S)}
@@ -128,35 +131,35 @@ function render(){
  const names=['Hoy','Actividad','Pelo','Rutina']
  let html=`<header class="row">${homeLogo}<div class="headerActions">${pencil('quickEdit','Editar desde aquí')}${btn('alerts',icon('bell')+'<span class="sr">Avisos</span>') }${btn('account',icon('user')+'<span class="sr">Cuenta</span>')}</div></header>`
  if(tab<2)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹<span class="sr">Semana anterior</span>')+btn('today','Hoy')+btn('next','›<span class="sr">Semana siguiente</span>'))+`<div class="week">${w.map((x,i)=>btn('date:'+x,'<small>'+'LMXJVSD'[i]+'</small>'+Number(x.slice(-2)),date===x?'active':'')).join('')}</div>`
- const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}${pencil('editDay:'+date,'Editar actividad del día')}</div>
- <div class="card stepsCard">${btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${d.fromHealth?'Salud · ':''}${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span>`,'stepsMain')}${pencil('steps','Editar pasos y meta')}</div>`
+ const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>
+ <div class="card stepsCard">${btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${d.fromHealth?'Salud · ':''}${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span>`,'stepsMain')}</div>`
  if(tab===0){
- const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today())
+ const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac)
  html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
- <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
+ ${horoscope?`<small class="horoscopeLabel">${horoscope.symbol} ${horoscope.name} · Hoy</small><h2 class="horoscopeTitle">${esc(horoscope.title)}</h2>`:`<h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>`}
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
  <div class="level"><div class="row"><b>✦ Nivel ${progress.level}</b><small>${progress.progress} / ${progress.needed} para subir</small></div>${bar(progress.fraction)}</div>`
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
  html+=section('Mis tomas',btn('add','＋ Añadir'))
- html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),actions(btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')),pencil('editTake:'+m.id,'Editar toma de '+m.name)))).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
- html+=card('Pelo','Skincare','Cuidado diario',actions(btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),pencil('editDay:'+date,'Editar skincare')),'peach')+section('Movimiento',actions(btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'),pencil('goals','Editar metas')))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',actions(btn('tab:2','Ver ›'),pencil('hair','Editar medida, foto y notas')),'peach')
+ html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')),'','editTake:'+m.id,'Editar toma de '+m.name)).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
+ html+=card('Pelo','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
  }
  if(tab===1){
  const points=score(),progress=levelProgress(points)
- html+=hero(`<small>ÚLTIMOS 28 DÍAS</small><h2>Nivel ${progress.level}</h2><small>${points} puntos · faltan ${progress.remaining}</small>${bar(progress.fraction)}`)+section('Esta semana',pencil('goals','Editar metas'))+`<b>${S.goal?n+' de '+S.goal+' días de ejercicio':n+' días de ejercicio'}</b>${S.goal?bar(n/S.goal):''}<p>Clase o ejercicio suma 2 puntos por día. Pasos, skincare y registrar una toma pautada suman 1 punto cada uno como máximo al día. Al salir del periodo de 28 días, los puntos caducan y tu nivel puede bajar.</p>`+activity+section('Registro semanal')+w.map(x=>card('Actividad',fmt(x),[day(x).clase?'Clase':'',day(x).sport?'Ejercicio':'',(day(x).steps||0)+' pasos'].filter(Boolean).join(' · '),actions(btn('date:'+x,'Ver'),pencil('editDay:'+x,'Editar '+fmt(x))),'mint')).join('')
+ html+=hero(`<small>ÚLTIMOS 28 DÍAS</small><h2>Nivel ${progress.level}</h2><small>${points} puntos · faltan ${progress.remaining}</small>${bar(progress.fraction)}`)+section('Esta semana',btn('goals','Editar meta','plain'))+`<b>${S.goal?n+' de '+S.goal+' días de ejercicio':n+' días de ejercicio'}</b>${S.goal?bar(n/S.goal):''}<p>Clase o ejercicio suma 2 puntos por día. Pasos, skincare y registrar una toma pautada suman 1 punto cada uno como máximo al día. Al salir del periodo de 28 días, los puntos caducan y tu nivel puede bajar.</p>`+activity+section('Registro semanal')+w.map(x=>card('Actividad',fmt(x),[day(x).clase?'Clase':'',day(x).sport?'Ejercicio':'',(day(x).steps||0)+' pasos'].filter(Boolean).join(' · '),btn('date:'+x,'Ver'),'mint','editDay:'+x,'Editar '+fmt(x))).join('')
  }
  if(tab===2){
  const monthLabel=x=>dt(x+'-01').toLocaleDateString('es',{month:'long',year:'numeric',timeZone:'UTC'})
  html+=section('Mi pelo',btn('prevMonth','‹<span class="sr">Mes anterior</span>')+btn('today','Este mes')+btn('nextMonth','›<span class="sr">Mes siguiente</span>'))
  const months=Object.keys(S.hair).sort().reverse()
- html+=hero(`<small>${monthLabel(month)}</small><h2>${hair?.cm!=null?hair.cm+' cm':'Sin medida'}</h2>${hair?pencil('hair','Editar medida, foto y notas'):btn('hair','＋ Registrar','primary')}`)+section(S.hairGoal?'Meta · '+Number(S.hairGoal)+' cm':'Objetivo de longitud',pencil('goals','Editar objetivo de longitud'))+(hair?.cm&&S.hairGoal?bar(hair.cm/S.hairGoal):'')+'<p>Mide desde el mismo punto cada mes, con el pelo en condiciones similares.</p>'+section('Evolución')+hairChart(S.hair)+(months.length?'':card('Pelo','Tu primera medida','Guarda la longitud de este mes para comparar el crecimiento.',btn('hair','Medir'),'peach'))+months.map((x,i)=>{
+ html+=hero(`<small>${monthLabel(month)}</small><h2>${hair?.cm!=null?hair.cm+' cm':'Sin medida'}</h2>${hair?btn('hair','Editar','primary'):btn('hair','＋ Registrar','primary')}`)+section(S.hairGoal?'Meta · '+Number(S.hairGoal)+' cm':'Objetivo de longitud',btn('goals','Editar meta','plain'))+(hair?.cm&&S.hairGoal?bar(hair.cm/S.hairGoal):'')+'<p>Mide desde el mismo punto cada mes, con el pelo en condiciones similares.</p>'+section('Evolución')+hairChart(S.hair)+(months.length?'':card('Pelo','Tu primera medida','Guarda la longitud de este mes para comparar el crecimiento.',btn('hair','Medir'),'peach'))+months.map((x,i)=>{
  const v=S.hair[x],prev=S.hair[months[i+1]],delta=prev?.cm!=null&&v.cm!=null?(v.cm-prev.cm).toFixed(1):null
- return card('Pelo',monthLabel(x)+(v.cm==null?'':' · '+v.cm+' cm'),(delta?(delta>0?'+':'')+delta+' cm · ':'')+v.note,pencil('month:'+x,'Editar '+monthLabel(x)),'peach')+(v.photo?`<img loading="lazy" class="hairPhoto" src="/photo/${esc(x)}" alt="Seguimiento de ${monthLabel(x)}">`:'')
+ return card('Pelo',monthLabel(x)+(v.cm==null?'':' · '+v.cm+' cm'),(delta?(delta>0?'+':'')+delta+' cm · ':'')+v.note,'','peach','month:'+x,'Editar '+monthLabel(x))+(v.photo?`<button type="button" class="hairPhotoButton" data-a="month:${esc(x)}" aria-label="Editar foto de ${esc(monthLabel(x))}"><img loading="lazy" class="hairPhoto" src="/photo/${esc(x)}" alt="Seguimiento de ${esc(monthLabel(x))}"></button>`:'')
  }).join('')
  }
- if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+(S.meds.length?'':hero('<small>PARA EMPEZAR</small><h2>Tu primera toma</h2>'+btn('add','＋ Añadir','primary'))+card('bell','Avisos en el móvil','Elige la hora en cada toma y activa la campana.','','mint'))+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),pencil('edit:'+m.id,'Editar pauta de '+m.name))).join('')+btn('alerts','Gestionar avisos','full')
+ if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+(S.meds.length?'':hero('<small>PARA EMPEZAR</small><h2>Tu primera toma</h2>'+btn('add','＋ Añadir','primary'))+card('bell','Avisos en el móvil','Elige la hora en cada toma y activa la campana.','','mint'))+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),'','','edit:'+m.id,'Editar pauta de '+m.name)).join('')+btn('alerts','Gestionar avisos','full')
  root.innerHTML=html+'<nav>'+names.map((k,i)=>btn('tab:'+i,icon(k)+k,i===tab?'current':'')).join('')+'</nav>'
  continueMimoFace(previousMimo,root.querySelector('.portrait .lemon'))
  document.querySelector('[data-a="nextMonth"]')?.toggleAttribute('disabled',month>=today().slice(0,7))
@@ -177,22 +180,26 @@ function useEditDate(value){if(value!==date){returnDate=date;date=value}}
 function quickEdit(){
  const selected=tab<2?date:today()
  const daily=planned(selected)
- modal('Editar desde aquí',`<small>Registros de ${fmt(selected)}</small>
- ${card('Actividad','Pasos','Total diario y objetivo',pencil('editSteps:'+selected,'Editar pasos'),'mint')}
- ${card('Actividad','Actividad y skincare','Clase, ejercicio y cuidados',pencil('editDay:'+selected,'Editar actividad y skincare'),'mint')}
- ${daily.map(m=>card('pill',m.name,m.time+' · '+m.dose,pencil((tab<2?'editTake:':'editTodayTake:')+m.id,'Editar registro de '+m.name))).join('')}
+ modal('Editar desde aquí',`<small>Registros de ${fmt(selected)} · Toca una tarjeta para editarla.</small>
+ ${card('Actividad','Pasos','Total diario y objetivo','','mint','editSteps:'+selected,'Editar pasos')}
+ ${card('Actividad','Actividad y skincare','Clase, ejercicio y cuidados','','mint','editDay:'+selected,'Editar actividad y skincare')}
+ ${daily.map(m=>card('pill',m.name,m.time+' · '+m.dose,'','',(tab<2?'editTake:':'editTodayTake:')+m.id,'Editar registro de '+m.name)).join('')}
  ${section('Configuración')}
  ${btn('add','＋ Nueva toma','full')}
- ${S.meds.map(m=>card('pill',m.name,m.time+' · '+m.dose,pencil('edit:'+m.id,'Editar pauta de '+m.name))).join('')}
- ${card('Pelo','Mi pelo','Medida, foto y notas del mes',pencil('hair','Editar pelo'),'peach')}
- ${card('Actividad','Mis metas','Pasos, ejercicio y longitud',pencil('goals','Editar metas'),'mint')}
+ ${S.meds.map(m=>card('pill',m.name,m.time+' · '+m.dose,'','','edit:'+m.id,'Editar pauta de '+m.name)).join('')}
+ ${card('Pelo','Mi pelo','Medida, foto y notas del mes','','peach','hair','Editar pelo')}
+ ${card('Actividad','Mis metas','Pasos, ejercicio y longitud','','mint','goals','Editar metas')}
  `)
+}
+function horoscopeForm(){
+ const selected=S.zodiac??'tauro'
+ modal('Horóscopo de Mimo','<p>Un titular lúdico de inspiración cada día, no una predicción. Elige tu signo o apágalo.</p><label>Signo<select name="zodiac">'+zodiacSigns.map(([id,name,symbol])=>`<option value="${id}" ${selected===id?'selected':''}>${symbol} ${name}</option>`).join('')+`<option value="off" ${selected==='off'?'selected':''}>Sin horóscopo</option></select></label>`,'horoscope')
 }
 function takeForm(m){
  if(!m)return
  editingTake=m.id
  const value=day(date).taken?.[m.id]
- modal('Registro · '+esc(m.name),`<p>${fmt(date)} · Pauta: ${esc(m.time)} · ${esc(m.dose)}</p>
+ modal('Editar registro · '+esc(m.name),`<p>${fmt(date)} · Pauta: ${esc(m.time)} · ${esc(m.dose)}</p>
  <label><input type="checkbox" name="taken" ${value?'checked':''}>Toma registrada</label>
  <label>Hora real (opcional)<input type="time" name="takenAt" value="${/^\d\d:\d\d$/.test(value||'')?esc(value):''}"></label>
  <small>Este registro no modifica la pauta ni los avisos.</small>
@@ -277,7 +284,8 @@ async function click(a,id){
  case 'copyHealth':return copyHealth(id)
  case 'hair':return hairForm()
  case 'hairPoint':return selectHairPoint(id)
- case 'account':return modal(esc(data.name),'<p>Firulis · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
+ case 'horoscope':return horoscopeForm()
+ case 'account':return modal(esc(data.name),'<p>Firulis · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('horoscope','Horóscopo de Mimo','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
  case 'refreshApp':return refreshAppNow()
  case 'logout':await api('logout',{});return location.reload()
  case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Firulis en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
@@ -319,6 +327,10 @@ async function submit(form){
   updateSteps(obj)
   break
  }
+ case 'horoscope':
+  if(obj.zodiac!=='off'&&!zodiacSigns.some(([id])=>id===obj.zodiac))throw Error('Elige un signo válido.')
+  S.zodiac=obj.zodiac
+  break
  case 'steps':
   S.steps=+obj.target||null
   updateSteps(obj)

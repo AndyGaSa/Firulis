@@ -40,3 +40,17 @@ test('Hair history uses real measurements in chronological order and preserves g
  assert.equal(hairChart({'2026-12':{cm:null,photo:true}}),'')
  assert.equal((hairChart({'2026-12':{cm:0}}).match(/class="hairPoint"/g)||[]).length,1)
 })
+
+test('Daily horoscope is stable for the same date, changes the next day and respects sign/off',()=>{
+ const {dailyHoroscope,zodiacSigns}=require('./public/horoscope')
+ const first=dailyHoroscope('2026-12-27')
+ assert.equal(first.name,'Tauro')
+ assert.deepEqual(dailyHoroscope('2026-12-27','tauro'),first)
+ assert.notEqual(dailyHoroscope('2026-12-28','tauro').title,first.title)
+ assert.equal(dailyHoroscope('2026-12-27','off'),null)
+ for(const [id,name,symbol] of zodiacSigns){
+  const value=dailyHoroscope('2026-12-27',id)
+  assert.equal(value.name,name);assert.equal(value.symbol,symbol)
+  assert.ok(value.title.length<40)
+ }
+})
