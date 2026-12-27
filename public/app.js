@@ -107,10 +107,27 @@ const card=(k,t,sub,action='',c='',edit='',label='Editar '+t)=>{
 const section=(t,a='')=>`<div class="row section"><h2>${t}</h2>${a}</div>`
 const toggle=(a,t,v)=>btn(a,(v?'✓ ':'＋ ')+t,'compact grow '+(v?'done':''))
 function score(){return routinePoints(S)}
-function mood(){
- const d=day(today()),loss=S.pet.peak-levelProgress(score()).level
- if(d.hairCare||d.skin||active(today())||(S.steps>0&&d.steps>=S.steps)||planned(today()).some(m=>d.taken?.[m.id]))return 'cheer'
- return loss>1||dirtLevel(S,today())>=2?'low':loss||dirtLevel(S,today())?'sad':'calm'
+function mood(now=new Date()){
+ const d=day(today()),loss=S.pet.peak-levelProgress(score()).level,dirt=dirtLevel(S,today())
+ const cared=!!(d.hairCare||d.skin||active(today())||(S.steps>0&&d.steps>=S.steps)||planned(today()).some(m=>d.taken?.[m.id]))
+ return careMood({cared,low:loss>1||dirt>=2,neglected:!!(loss||dirt)},now)
+}
+// Follow the clock, including when returning from the background, without
+// replacing an open form or changing the user's day/face selection.
+let moodHour=-1
+function refreshMimoClock(){
+ if(!S||document.hidden)return
+ const now=new Date(),hour=madridHour(now)
+ if(hour===moodHour)return
+ moodHour=hour
+ const svg=$('.portrait .lemon')
+ if(!svg)return
+ const feeling=mood(now),info=MOOD_INFO[feeling]
+ updateMimoMood(svg,feeling)
+ const badge=$('.mimoMood'),heading=$('.mimoHeading')
+ if(badge){badge.dataset.mood=feeling;badge.textContent=info.icon+' '+info.label}
+ if(heading)heading.textContent=info.heading
+ refreshSceneBackground(svg,now)
 }
 function celebrate(levels){
  const points=score(),gain=points-prior,now=levelProgress(points),before=levelProgress(prior),up=now.level>before.level
@@ -138,8 +155,9 @@ function render(){
  <div class="card stepsCard">${btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${d.fromHealth?'Salud · ':''}${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span>`,'stepsMain')}</div>`
  if(tab===0){
  const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac,horoscopeFeed)
- html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
- <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
+ html+=`<section class="companion ${companionBackground(S.pet)}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${progress.level}</small>
+ <h2 class="mimoHeading">${MOOD_INFO[feeling].heading}</h2>
+ <span class="mimoMood" data-mood="${feeling}">${MOOD_INFO[feeling].icon} ${MOOD_INFO[feeling].label}</span>
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
@@ -533,14 +551,14 @@ try{
  if(view&&Number.isInteger(view.tab)&&view.tab>=0&&view.tab<=3&&/^\d{4}-\d{2}-\d{2}$/.test(view.date)&&view.date<=today()){tab=view.tab;date=view.date}
 }catch{}
 sheet.addEventListener('close',()=>{applyPendingVersion();refresh()})
-function wakeVersion(){startVersionStream();checkVersion();applyPendingVersion();refresh()}
+function wakeVersion(){startVersionStream();checkVersion();applyPendingVersion();refresh();refreshMimoClock()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVersionStream();else wakeVersion()})
 window.addEventListener('online',wakeVersion)
 window.addEventListener('offline',stopVersionStream)
 window.addEventListener('pageshow',wakeVersion)
 window.addEventListener('focus',wakeVersion)
 window.addEventListener('pagehide',stopVersionStream)
-setInterval(()=>{refresh();refreshHoroscope()},5000)
+setInterval(()=>{refresh();refreshHoroscope();refreshMimoClock()},5000)
 setInterval(checkVersion,5000)
 run(load)
 wakeVersion()

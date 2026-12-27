@@ -211,3 +211,24 @@ test('Version events immediately announce only the public revision',async t=>{
  assert.deepEqual(JSON.parse(text.match(/data: (.*)/)[1]),{revision:health.revision})
  await reader.cancel()
 })
+
+test('Server persists the selected face set and never accepts locked faces from client state',async t=>{
+ const server=app.listen(0,'127.0.0.1')
+ await require('node:events').once(server,'listening')
+ t.after(()=>server.close())
+ const url='http://127.0.0.1:'+server.address().port
+ const post=(path,body,cookie='')=>fetch(url+path,{method:'POST',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const auth=await post('/auth',{register:true,name:'faces-server',password:'abcdef7'})
+ const cookie=auth.headers.get('set-cookie').split(';')[0]
+ const read=()=>fetch(url+'/state',{headers:{cookie}}).then(r=>r.json())
+ const start=await read()
+ start.state.pet.faces=['happy','wink'];start.state.pet.wear.Emociones='wink';start.state.pet.owned=['happy','wink']
+ assert.equal((await post('/state',{...start,item:'love'},cookie)).status,200)
+ let data=await read();assert.deepEqual(data.state.pet.owned,['love']);assert.equal(data.state.pet.wear.Emociones,'love')
+ assert.equal((await post('/state',{...data,item:'zen'},cookie)).status,200)
+ data=await read();assert.deepEqual(data.state.pet.faces,['love','zen']);assert.equal(data.state.pet.coins,1)
+ assert.equal((await post('/state',{...data,item:'happy'},cookie)).status,400)
+ assert.equal((await post('/state',{...data,item:'natural-face'},cookie)).status,200)
+ data=await read();assert.equal(data.state.pet.wear.Emociones,undefined)
+ assert.deepEqual(data.state.pet.owned,['love','zen']);assert.equal(data.state.pet.coins,1)
+})

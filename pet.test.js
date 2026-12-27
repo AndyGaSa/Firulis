@@ -1,7 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {mimoPose,contourPath,mixMimoPose,easeMimo,lemon}=require('./public/pet')
-const expressions=['calm','wink','giggle','look','lookLeft','surprise','sleepy','shy','stretch','kiss','play','sniff','sigh','delight','proud','cheeky','zen']
+const {mimoPose,contourPath,mixMimoPose,easeMimo,lemon,faceEmote,nextSelectedFace,FACE_INTERVAL,companionBackground}=require('./public/pet')
+const expressions=['calm','wink','giggle','look','lookLeft','surprise','sleepy','shy','stretch','kiss','play','sniff','sigh','delight','proud','cheeky','zen','cared','asleep']
 const accessories=['','love','happy','sleepy','wink','curious','shy','proud','cheeky','zen']
 test('Every facial pose has compatible finite cubic contours and closed paths',()=>{
  for(const face of accessories)for(const e of expressions){
@@ -54,10 +54,49 @@ test('Travel backgrounds preserve the original atlas and select the new postcard
 test('New accessories and emotions render across all growth stages',()=>{
  const {items}=require('./public/game')
  for(const peak of [1,3,6])for(const key of ['scarf','petal','mushroom','rainhat','leafbow','bandana','brooch','proud','cheeky','zen']){
-  const scene=lemon({peak,wear:{[items[key][0]]:key}})
+  const scene=lemon({peak,owned:[key],wear:{[items[key][0]]:key}})
   assert.ok(scene.startsWith('<svg'))
   assert.notEqual(scene.replace(/mimo\d+/g,'mimo'),lemon({peak}).replace(/mimo\d+/g,'mimo'),key)
   assert.ok(!scene.includes('undefined'))
  }
- for(const face of ['proud','cheeky','zen'])assert.match(lemon({wear:{Emociones:face}}),new RegExp('data-resting="'+face+'"'))
+ for(const face of ['proud','cheeky','zen'])assert.match(lemon({owned:[face],wear:{Emociones:face}}),new RegExp('data-resting="'+face+'"'))
+})
+
+test('Natural mood is separate from cosmetics; only explicit previews can show an unowned face',()=>{
+ assert.match(lemon({wear:{Emociones:'love'}}),/data-face="" data-faces=""/)
+ assert.match(lemon({},'calm',0,{previewFace:'love'}),/data-face="love"/)
+ assert.match(lemon({},'cheer'),/data-emote="cared"/)
+ assert.match(lemon({},'sleep'),/data-emote="asleep"/)
+ assert.match(lemon({},'low',3),/data-emote="sigh"/)
+ for(const state of ['calm','cheer','sleep','low','sad']){
+  const scene=lemon({owned:['love'],wear:{Emociones:'love'}},state)
+  assert.match(scene,/data-face="love"/)
+  assert.match(scene,/data-emote="calm"/)
+  assert.ok(scene.includes('data-mood="'+state+'"'))
+ }
+ assert.notDeepEqual(mimoPose(faceEmote('','cheer')),mimoPose(faceEmote('happy','cheer'),'happy'))
+ assert.notDeepEqual(mimoPose(faceEmote('','sleep')),mimoPose(faceEmote('sleepy','sleep'),'sleepy'))
+})
+test('Rotation deterministically walks only selected faces with a 12 second dwell',()=>{
+ assert.equal(FACE_INTERVAL,12000)
+ assert.equal(nextSelectedFace([],'love'),'')
+ assert.equal(nextSelectedFace(['love'],'love'),'love')
+ assert.equal(nextSelectedFace(['love','zen'],'love'),'zen')
+ assert.equal(nextSelectedFace(['love','zen'],'zen'),'love')
+ const scene=lemon({owned:['love','zen','happy'],faces:['love','zen','wink','love'],wear:{Emociones:'love'}})
+ assert.match(scene,/data-faces="love,zen"/)
+})
+test('Default scene follows the clock; purchased postcards and night remain unchanged',()=>{
+ const phases=[
+  ['2026-12-27T05:00:00Z','morning'],['2026-12-27T10:00:00Z','day'],
+  ['2026-12-27T16:00:00Z','evening'],['2026-12-27T19:00:00Z','night'],
+  ['2026-06-27T04:00:00Z','morning']
+ ]
+ for(const [stamp,phase] of phases){
+  const now=new Date(stamp)
+  assert.equal(companionBackground({},now),'auto-'+phase)
+  assert.match(lemon({},'calm',0,{now}),new RegExp('data-background="auto-'+phase+'"'))
+  assert.equal(companionBackground({wear:{Fondos:'mongolia'}},now),'mongolia')
+  assert.equal(companionBackground({wear:{Fondos:'night'}},now),'night')
+ }
 })

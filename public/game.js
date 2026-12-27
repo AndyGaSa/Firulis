@@ -49,14 +49,35 @@ function itemPrice(key,pet){
  const [slot,,cost]=items[key]
  return slot==='Fondos'&&!pet.freeBackground&&!pet.owned.includes(key)?0:cost
 }
+// A face selection is an ordered set of owned cosmetics. Existing accounts with
+// a single equipped face are migrated without changing the balance or purchases.
+function selectedFaces(pet={}){
+ pet=pet||{}
+ const chosen=Array.isArray(pet.faces)?pet.faces:[pet.wear?.Emociones]
+ return [...new Set(chosen.filter(key=>items[key]?.[0]==='Emociones'&&pet.owned?.includes(key)))]
+}
+const mimoClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'})
+function madridHour(now=new Date()){return Number(mimoClock.format(now))}
+function dayPhase(now=new Date()){
+ const hour=madridHour(now)
+ return hour<6||hour>=20?'night':hour<11?'morning':hour<17?'day':'evening'
+}
+function careMood({cared=false,neglected=false,low=false}={},now=new Date()){
+ const hour=madridHour(now)
+ if(hour>=23||hour<6)return 'sleep'
+ if(cared)return 'cheer'
+ return low?'low':neglected?'sad':'calm'
+}
 function wallet(state,previous,action){
  const peak=Math.max(previous?.peak||1,levelProgress(routinePoints(state)).level)
  const owned=[...(previous?.owned||[])]
  const wear={...previous?.wear}
- let freeBackground=previous?.freeBackground||null
+ let faces=selectedFaces(previous),freeBackground=previous?.freeBackground||null
  // A previously purchased background remains paid; only the first unowned background is free.
  let coins=STARTER_COINS+(peak-1)*10-owned.reduce((sum,key)=>sum+(key===freeBackground?0:items[key][2]),0)
- if(action){
+ if(action==='auto-background')delete wear.Fondos
+ else if(action==='natural-face')faces=[]
+ else if(action){
   if(typeof action!=='string'||!Object.hasOwn(items,action))throw Error('Artículo desconocido')
   const [slot]=items[action]
   if(!owned.includes(action)){
@@ -66,12 +87,15 @@ function wallet(state,previous,action){
    if(slot==='Fondos'&&!freeBackground)freeBackground=action
    owned.push(action)
   }
-  if(wear[slot]===action)delete wear[slot]
+  if(slot==='Emociones')faces=faces.includes(action)?faces.filter(key=>key!==action):[...faces,action]
+  else if(wear[slot]===action)delete wear[slot]
   else wear[slot]=action
  }
- return {peak,coins,owned,wear,freeBackground}
+ if(faces.length)wear.Emociones=faces[0]
+ else delete wear.Emociones
+ return {peak,coins,owned,wear,freeBackground,...(faces.length>1?{faces}:{})}
 }
-if(typeof module!=='undefined')module.exports={wallet,routinePoints,items,itemPrice,STARTER_COINS,levelProgress}
+if(typeof module!=='undefined')module.exports={wallet,routinePoints,items,itemPrice,STARTER_COINS,levelProgress,selectedFaces,madridHour,dayPhase,careMood}
 
 // Count completed days only. Missing today's routine is not a missed day.
 function dirtLevel(state,today){

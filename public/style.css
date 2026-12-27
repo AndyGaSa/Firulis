@@ -301,3 +301,32 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .lemon[data-emote=proud] .mimo-brows{opacity:.55;translate:0 -1px}
 .lemon[data-emote=zen] .mimo-blink{animation:none}
 @media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
+
+/* The free default follows Madrid's clock, while postcards keep their own colors. */
+.companion.auto-morning{background:#fbe1c8}
+.companion.auto-day{background:#d7e9ef}
+.companion.auto-evening{background:#f4c6c2}
+.companion.auto-night{background:#3e3b61;color:#fff4ea}
+.companion.auto-night .info small{color:#f1e6f4}
+.companion.auto-night .store{background:#fff1b7;color:#372850}
+.companion{transition:background .6s ease,color .4s ease}
+.mimoHeading{line-height:1.15}
+.mimoMood{display:block;width:max-content;max-width:100%;margin:4px 0;font-size:11px;line-height:1.25;font-weight:650;border-radius:20px;padding:3px 8px;color:#625775;background:#fff9}
+.mimoMood[data-mood=cheer]{color:#376954;background:#e6f4d8}
+.mimoMood[data-mood=sad],.mimoMood[data-mood=low]{color:#78554a;background:#ffe8cf}
+.mimoMood[data-mood=sleep]{color:#625775;background:#e9e3f6}
+.lemon.sleep .sleepMark{opacity:1;animation:littleZ 4s ease-in-out infinite}
+.lemon.sleep .bob{animation:softBreath 5s ease-in-out infinite}
+.lemon.sleep .lively,.lemon.sleep .sprout,.lemon.sleep .handLeft,.lemon.sleep .handRight,.lemon.sleep .toe{animation:none}
+.lemon:is([data-emote=asleep],[data-emote=zen]) .mimo-blink{animation:none}
+@keyframes littleZ{50%{transform:translate(1px,-5px);opacity:.65}}
+.faceSelectionInfo{border-radius:16px;background:#f3eefb;padding:12px 14px;margin:12px 0;color:#544194}
+.faceSelectionInfo small{margin-top:3px;font-size:12px}
+.faceSelectionInfo button{padding:4px 0;font-size:13px}
+.naturalTitle{font-size:13px;color:#625775;margin:12px 0 8px}
+.naturalStates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:16px}
+.naturalState{border:1px solid #eee8f5;border-radius:12px;text-align:center;padding:3px 2px 6px;font-size:10px;background:#faf8ff;min-width:0}
+.naturalState .sample{margin:0 auto 3px;border-radius:8px}
+.naturalState.current{border-color:#9c85d3;background:#f0eafb}
+.naturalState small{font-size:10px;color:#6249a3;font-weight:650}
+@media(prefers-reduced-motion:reduce){.companion{transition:none}.lemon *{animation:none!important}}
