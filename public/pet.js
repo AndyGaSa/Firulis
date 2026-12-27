@@ -40,7 +40,7 @@ function lemon({peak=1,wear={}}={},feeling='calm'){
  const baby=peak<3,adult=peak>=6,night=has('night'),beach=has('beach')
  const colors=night?['#40356e','#6b5b9e','#8983ce']:beach?['#a8e7f2','#51bfcb','#ffdda4']:['#e8e1ff','#c4b8ef','#aa9be0']
  const eye=x=>`<g transform="translate(${x} 0)">${sad?'<path d="M-5-3Q0 3 5-3" fill="none"/><path d="M0 4q-7 11 0 11q7 0 0-11" fill="#6fcaff" stroke="none"/>':has('love')?'<path fill="#f45372" stroke="none" d="M0 5C-21-9 -5-15 0-7C6-15 21-9 0 5"/>':has('happy')?'<path fill="none" d="M-5 0Q0-10 5 0"/>':'<ellipse rx="4.3" ry="8"/><circle fill="white" stroke="none" cx="2" cy="-3" r="2"/>'}</g>`
- return `<svg class="lemon ${feeling}" role="img" aria-label="Limón ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
+ return `<svg class="lemon ${feeling}" data-emote="${sad?'sigh':'play'}" role="img" aria-label="Limón ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
  <rect width="260" height="176" fill="${colors[0]}"/>
  <circle cx="207" cy="40" r="23" fill="#fff2bb"/>${night?'<circle cx="197" cy="31" r="21" fill="#40356e"/>':''}
  <path d="M0 110Q50 84 120 108T260 90V176H0Z" fill="${colors[1]}"/>
@@ -82,9 +82,20 @@ function lemon({peak=1,wear={}}={},feeling='calm'){
  <g class="leaf"><path fill="#935a44" d="M-2-49L-8-64L1-65L3-49Z"/><path fill="#72df56" d="M2-49Q13-79 45-72Q38-45 2-49Z"/><path d="M4-50Q18-61 36-67" stroke-width="2.4" fill="none"/></g>
  </g>
  <g transform="translate(-6 -3) rotate(7)">
- <g class="blink">${eye(-9)}${eye(7)}</g>
- ${sad?'<path d="M-11 16Q0 5 10 16" fill="none"/>':`<path d="M-18 9Q-4 28 18 7Q10 25-6 20Q-14 17-18 9" fill="#39222a" stroke-width="2"/><path d="M2 19Q7 6 13 10Q18 14 9 18Z" stroke-width="1.7" fill="#ff8296"/><path d="M16 5l5 4" stroke-width="2.5"/>`}
+ <g class="face">
+ <g class="blink"><g class="eyeL">${eye(-9)}</g><g class="eyeR">${eye(7)}</g></g>
+ <path class="winkLine" d="M2 1Q7-4 12 1" fill="none"/>
+ <path class="joyEyes" d="M-15 0Q-10-9-5 0M2 0Q7-9 12 0" fill="none"/>
+ <g class="mouth">
+ <path class="smile" d="M-17 9Q-3 27 16 8" stroke-width="2.7" fill="none"/>
+ <path class="grin" d="M-17 9Q-1 22 17 7Q5 32-13 16Z" stroke-width="2"/>
+ <g class="tongue"><path d="M1 17C3 11 8 4 12 7Q17 10 10 17L6 19Z" fill="#ff8390" stroke-width="1.8"/><path d="M7 16L10 11" fill="none" stroke="#c74768" stroke-width="1.3"/></g>
+ <ellipse class="gasp" cy="14" rx="4" ry="5"/>
+ <path class="frown" d="M-11 16Q0 5 10 16" fill="none"/>
  </g>
+ <g class="rosy" fill="#ff9172" stroke="none"><ellipse cx="-21" cy="6" rx="5" ry="3"/><ellipse cx="19" cy="6" rx="5" ry="3"/></g>
+ </g></g>
+ <path class="affection" d="M39-35C15-53 34-65 39-52C48-68 61-52 39-35" fill="#ff6684" stroke-width="2.5"/>
 
  ${has('cap')?'<path d="M-33-29Q-28-73 16-61Q34-58 36-29" fill="#ed819f"/><rect x="-38" y="-36" width="76" height="15" rx="7" fill="#ffafc5"/><circle cx="4" cy="-66" r="10" fill="#fff"/>':has('crown')?'<path d="M-25-33L-33-63L-13-49L0-71L13-49L33-63L25-33Z" fill="#ffab31"/><circle cy="-45" r="5" fill="#ea6992"/>':''}
  ${has('shades')||has('round')?`<g stroke="#312846" fill="${has('round')?'none':'#42395f'}"><path d="M-5-3h10M-32-4h-12M32-4h12"/>${[-19,19].map(x=>`<rect x="${x-13}" y="-12" width="26" height="24" rx="${has('round')?13:7}"/>`).join('')}${has('shades')?'<path stroke="white" d="M-25-2l5-5M13-2l5-5"/>':''}</g>`:''}
@@ -103,3 +114,34 @@ function shop(preview){
  <div class="goods">${Object.entries(items).map(([id,[group,title,price]])=>btn('try:'+id,`<small>${group}</small><span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>● ${price} monedas ${pet.wear[group]===id?'· ✓ En uso':pet.owned.includes(id)?'· Tuyo':''}</small>`,id===preview?'active':'')).join('')}</div>`)
  sheet.scrollTop=0
 }
+
+// Idle gestures are local only. They never change the user's points or inventory.
+function emote(svg,reason){
+ if(!svg)return
+ const down=svg.matches('.sad,.low')
+ const choices=reason==='reward'?['delight']:reason==='touch'?['delight','kiss','wink','giggle']:
+  down?['sigh','sniff']:['calm','play','wink','giggle','look','surprise']
+ const pool=choices.filter(x=>x!==svg.dataset.emote)
+ svg.dataset.emote=pool[Math.floor(Math.random()*pool.length)]||choices[0]
+ if(reason){
+  svg.dataset.until=Date.now()+2200
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   svg.querySelector('.bob').animate([{transform:'translateY(0)'},{transform:'translateY(-8px) rotate(4deg)'},{transform:'translateY(0)'}],{duration:480,easing:'ease-out'})
+  }
+ }
+}
+function idle(){
+ if(!document.hidden){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.querySelectorAll('.portrait .lemon,.welcome .lemon,dialog[open] .scene .lemon').forEach(svg=>{
+   if(+svg.dataset.until>Date.now())return
+   if(reduced&&!svg.dataset.until)return
+   if(svg.dataset.until){
+    delete svg.dataset.until
+    svg.dataset.emote=svg.matches('.sad,.low')?'sigh':'play'
+   }else emote(svg)
+  })
+ }
+ setTimeout(idle,2100+Math.random()*1800)
+}
+if(typeof document!=='undefined')setTimeout(idle,3000)

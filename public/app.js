@@ -107,6 +107,7 @@ function celebrate(levels){
  const points=score(),gain=points-prior,up=Math.floor(points/10)>Math.floor(prior/10)
  const line=$('.level i')||$('.hero i')
  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(gain>0)emote($('.portrait .lemon'),'reward')
  if(gain>0&&line&&animate){
   const frames=[{width:prior%10*10+'%'}]
   if(up)frames.push({width:'100%',offset:.55},{width:'0%',offset:.56})
@@ -129,7 +130,7 @@ function render(){
  <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · <span class="coin">●</span> '+S.pet.coins,'store')}</div>
- ${btn('shop',lemon(S.pet,feeling),'portrait')}</section>
+ ${btn('pet',lemon(S.pet,feeling)+'<span class="sr">Acariciar al limón</span>','portrait')}</section>
  <div class="level"><div class="row"><b>✦ Nivel ${1+Math.floor(pts/10)}</b><small>${pts%10} / 10 para subir</small></div>${bar(pts%10/10)}</div>`
  html+=section('Mis tomas',btn('add','＋ Añadir'))
  html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')))).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
@@ -188,6 +189,7 @@ async function click(a,id){
  button.setAttribute('aria-pressed',String(show))
  button.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña')
  return}
+ case 'pet':return emote($('.portrait .lemon'),'touch')
  case 'shop':return shop()
  case 'try':return shop(id)
  case 'equip':return save(id)

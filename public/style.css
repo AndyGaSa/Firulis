@@ -54,3 +54,25 @@ input,textarea{font-size:16px}
 .lemon .glove{animation:hello 3.8s ease-in-out infinite}
 @keyframes hello{0%,55%,100%{rotate:0deg}65%,85%{rotate:6deg}75%,95%{rotate:-2deg}}
 @media(prefers-reduced-motion:reduce){.lemon .glove{animation:none}}
+.lemon :is(.tongue,.grin,.gasp,.frown,.winkLine,.joyEyes,.rosy,.affection){opacity:0}
+.lemon :is(.face,.mouth,.tongue,.affection,.blink,.leaf,.eyeR){transition:opacity .15s,translate .35s,rotate .35s,scale .25s}
+.lemon .tongue{transform-origin:3px 17px;scale:.06}
+.lemon:is([data-emote=play],[data-emote=wink],[data-emote=delight]) .tongue{opacity:1;scale:1;animation:lick 1.65s ease-in-out infinite}
+.lemon:is([data-emote=play],[data-emote=giggle],[data-emote=delight]) .grin{opacity:1}
+.lemon[data-emote=wink] .eyeR,.lemon:is([data-emote=giggle],[data-emote=delight]) .blink{opacity:0}
+.lemon[data-emote=wink] .winkLine,.lemon:is([data-emote=giggle],[data-emote=delight]) :is(.joyEyes,.rosy){opacity:1}
+.lemon:is([data-emote=giggle],[data-emote=delight]) .face{animation:chuckle .42s ease-in-out 4}
+.lemon:is([data-emote=delight],[data-emote=kiss]) .affection{opacity:1;animation:floatHeart 1.2s ease-out infinite}
+.lemon:is([data-emote=kiss],[data-emote=surprise],[data-emote=sniff]) .gasp{opacity:1}
+.lemon:is([data-emote=kiss],[data-emote=surprise],[data-emote=sniff],[data-emote=sigh]) .smile{opacity:0}
+.lemon[data-emote=sigh] .frown{opacity:1}
+.lemon[data-emote=sniff] .face{translate:0 4px;rotate:-6deg}
+.lemon[data-emote=look] .face{translate:8px -3px;rotate:-8deg}
+.lemon[data-emote=surprise] .face{translate:-3px -4px;scale:1.08}
+.lemon[data-emote=wink] .face{rotate:9deg}
+.lemon:not(.sad,.low) .leaf{transform-origin:0 -49px;animation:sprout 3.2s ease-in-out infinite}
+@keyframes lick{0%,100%{transform:rotate(0) scale(.8)}40%{transform:rotate(18deg) scale(1.13)}75%{transform:rotate(-9deg) scale(1)}}
+@keyframes chuckle{50%{transform:translateY(-3px) rotate(-5deg)}}
+@keyframes floatHeart{0%{transform:translateY(6px);opacity:0}40%{opacity:1}100%{transform:translateY(-13px);opacity:0}}
+@keyframes sprout{50%{rotate:8deg}}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}
