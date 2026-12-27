@@ -207,7 +207,6 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .lemon[data-emote=shy] .face{translate:-3px 4px;rotate:-7deg}
 .lemon[data-emote=shy] .blink{scale:.82;transform-origin:center}
 .lemon[data-emote=shy] .affection{opacity:1;animation:floatHeart 1.6s ease-out 1}
-.lemon[data-emote=stretch] .bob{animation:stretchMimo 1.5s ease-in-out 1}
 .lemon[data-emote=stretch] .handLeft{animation:littleHands .75s ease-in-out 2}
 .lemon .flower{animation:flowerNod 3s ease-in-out infinite}
 .lemon .scarfTail{transform-origin:12px 6px;animation:scarfFlutter 2.8s ease-in-out infinite alternate}
@@ -238,3 +237,15 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .lemon .face{transform-box:fill-box;transform-origin:center}
 
 #updateStatus:not([hidden]){position:fixed;left:50%;bottom:calc(87px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;max-width:90%;width:max-content;background:#eee8fb;color:#49377f;border:1px solid #dcd0f2;border-radius:20px;padding:8px 13px;font-size:12px;box-shadow:0 2px 6px #30254f17;pointer-events:none}
+/* A single vector rig morphs expressions without hiding/swapping eye artwork. */
+.lemon .reaction{transform-origin:0 45px}
+.lemon .face{transition:translate .54s cubic-bezier(.3,0,.25,1),rotate .54s cubic-bezier(.3,0,.25,1),scale .54s cubic-bezier(.3,0,.25,1);transform-box:fill-box;transform-origin:center}
+.lemon[data-emote=look] .face,.lemon[data-emote=lookLeft] .face{translate:0 0;rotate:0deg}
+.lemon:is([data-emote=giggle],[data-emote=delight]) .face{animation:none}
+.lemon .mimo-blink{transform-box:fill-box;transform-origin:center;animation:mimoBlink 5.2s ease-in-out infinite}
+@keyframes mimoBlink{0%,43%,49%,100%{transform:scaleY(1)}46%{transform:scaleY(.10)}}
+.lemon .mimo-brows{opacity:0;transition:opacity .45s,translate .54s ease-in-out}
+.lemon[data-emote=sigh] .mimo-brows,.lemon[data-emote=sniff] .mimo-brows{opacity:.9;translate:0 2px}
+.lemon[data-emote=surprise] .mimo-brows{opacity:.6;translate:0 -3px}
+.lemon .tongue{transform-box:fill-box;transform-origin:center;transition:opacity .25s,scale .4s ease-in-out}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important;transition:none!important}}

@@ -84,16 +84,122 @@ function cuddle(){
  <g transform="translate(55 -33)"><path class="hugHeart" d="${heartPath}" fill="#f79791" stroke="#dd7566" stroke-width="1.5"/></g>
  </g>`
 }
+// One persistent vector contour per eye and mouth. Every expression has the
+// same four cubic Béziers, so both the position and shape can be interpolated.
+function ellipseContour(rx,ry){
+ const x=rx*.5523,y=ry*.5523
+ return [0,-ry,x,-ry,rx,-y,rx,0,rx,y,x,ry,0,ry,-x,ry,-rx,y,-rx,0,-rx,-y,-x,-ry,0,-ry]
+}
+const mimoContours={
+ dot:ellipseContour(3.55,3.8),
+ wide:ellipseContour(4.15,5.25),
+ joy:[0,-6,3,-6,6,-3,6,0,6,1.8,2,-3,0,-3,-2,-3,-6,1.8,-6,0,-6,-3,-3,-6,0,-6],
+ sleep:[0,1.3,1.9,1.3,3.9,-1.7,5,-2,7,-.5,3.4,4,0,4,-3.4,4,-7,-.5,-5,-2,-3.9,-1.7,-1.9,1.3,0,1.3],
+ heart:[0,-3.4,2.4,-9,8,-7,7,-2.5,6.6,1.7,2.8,5.7,0,7,-2.8,5.7,-6.6,1.7,-7,-2.5,-8,-7,-2.4,-9,0,-3.4],
+ smile:[0,2.5,2.1,2.5,3.6,.1,5,0,6.5,1.1,3.4,5.6,0,5.6,-3.4,5.6,-6.5,1.1,-5,0,-3.6,.1,-2.1,2.5,0,2.5],
+ grin:[0,-.8,3,-.8,5.8,-2,6,0,6,4.7,3.5,8,0,8,-3.5,8,-6,4.7,-6,0,-5.8,-2,-3,-.8,0,-.8],
+ o:ellipseContour(3.3,3.8),
+ sad:[0,-2.5,3,-2.5,6,.5,5,2.1,3.8,2.8,2,.1,0,.1,-2,.1,-3.8,2.8,-5,2.1,-6,.5,-3,-2.5,0,-2.5]
+}
+const mimoDark=[105,53,24],mimoPink=[216,106,97]
+function moveContour(shape,x,y,sx=1,sy=sx){
+ return mimoContours[shape].map((n,i)=>i%2?n*sy+y:n*sx+x)
+}
+// The geometry lives in the same local coordinate system as the cheeks.
+function mimoPose(emote='calm',face=''){
+ const base=face==='love'?'heart':face==='happy'?'joy':'dot'
+ let left=base,right=base,mouth='smile',dx=0,dy=0,mx=0,my=3,scale=1
+ switch(emote){
+ case 'wink':right='joy';dx=1;break
+ case 'giggle':case 'delight':left=right='joy';mouth='grin';my=3;break
+ case 'sleepy':left=right='sleep';dy=1.5;break
+ case 'look':dx=8;dy=-2;mx=4;break
+ case 'lookLeft':dx=-8;dy=-2;mx=-4;break
+ case 'surprise':left=right='wide';dy=-2;mouth='o';my=6;break
+ case 'shy':dx=-2;dy=2;scale=.86;break
+ case 'kiss':mouth='o';my=5;scale=.9;break
+ case 'play':left=right='joy';mouth='grin';break
+ case 'sniff':left=right='dot';dy=2;mouth='o';my=6;break
+ case 'sigh':left=right='dot';dy=2;mouth='sad';my=5;break
+ case 'stretch':left=right='sleep';mouth='o';my=5;break
+ }
+ return [
+  ...moveContour(left,-22+dx,-3+dy,scale),
+  ...moveContour(right,22+dx,-3+dy,scale),
+  ...moveContour(mouth,mx,my),
+  ...(left==='heart'?mimoPink:mimoDark),...(right==='heart'?mimoPink:mimoDark)
+ ]
+}
+function contourPath(numbers){
+ const n=numbers.map(x=>+x.toFixed(3))
+ return 'M'+n.slice(0,2).join(' ')+' '+[2,8,14,20].map(i=>'C'+n.slice(i,i+6).join(' ')).join(' ')+'Z'
+}
+const mixMimoPose=(from,to,t)=>t<=0?from.slice():t>=1?to.slice():from.map((n,i)=>n+(to[i]-n)*t)
+const easeMimo=t=>t*t*(3-2*t)
+const mimoColor=n=>'rgb('+n.map(Math.round).join(',')+')'
+function mimoFaceMarkup(emote,face){
+ const pose=mimoPose(emote,face)
+ return `<g class="mimo-eyes">
+ <g class="mimo-blink"><path class="mimo-eye mimo-left" d="${contourPath(pose.slice(0,26))}" fill="${mimoColor(pose.slice(78,81))}"/></g>
+ <g class="mimo-blink"><path class="mimo-eye mimo-right" d="${contourPath(pose.slice(26,52))}" fill="${mimoColor(pose.slice(81,84))}"/></g></g>
+ <g class="mimo-brows" fill="none" stroke="#92532d" stroke-width="1.7" stroke-linecap="round"><path d="M-27-12q5-4 9-2M18-14q4-2 9 2"/></g>
+ <path class="mimo-mouth" d="${contourPath(pose.slice(52,78))}" fill="#713e27"/>
+ <path class="tongue" d="M-2 7Q0 14 3 7Z" stroke="#713e27" stroke-width="1" fill="#ff928b"/>`
+}
+const mimoMotion=new WeakMap()
+function currentMimoPose(svg){
+ return mimoMotion.get(svg)?.current||mimoPose(svg.dataset.emote,svg.dataset.face)
+}
+function paintMimoPose(svg,pose){
+ const left=svg.querySelector('.mimo-left'),right=svg.querySelector('.mimo-right'),mouth=svg.querySelector('.mimo-mouth')
+ if(!left||!right||!mouth)return
+ left.setAttribute('d',contourPath(pose.slice(0,26)))
+ right.setAttribute('d',contourPath(pose.slice(26,52)))
+ mouth.setAttribute('d',contourPath(pose.slice(52,78)))
+ left.setAttribute('fill',mimoColor(pose.slice(78,81)))
+ right.setAttribute('fill',mimoColor(pose.slice(81,84)))
+}
+function setMimoEmote(svg,emote,fromPose){
+ if(!svg)return
+ const previous=mimoMotion.get(svg)
+ if(previous?.frame)cancelAnimationFrame(previous.frame)
+ const from=fromPose||currentMimoPose(svg),to=mimoPose(emote,svg.dataset.face)
+ svg.dataset.emote=emote
+ const state={current:from,frame:0}
+ mimoMotion.set(svg,state)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||from.every((n,i)=>n===to[i])){
+  state.current=to
+  paintMimoPose(svg,to)
+  return
+ }
+ const began=performance.now(),duration=540
+ paintMimoPose(svg,from)
+ const step=now=>{
+  if(!svg.isConnected||mimoMotion.get(svg)!==state)return
+  const t=Math.max(0,Math.min(1,(now-began)/duration))
+  state.current=mixMimoPose(from,to,easeMimo(t))
+  paintMimoPose(svg,state.current)
+  state.frame=t<1?requestAnimationFrame(step):0
+ }
+ state.frame=requestAnimationFrame(step)
+}
+// Re-rendering a state or preview does not have to reset the face abruptly.
+function continueMimoFace(previous,next){
+ if(previous&&next&&previous.dataset.stage===next.dataset.stage)
+  setMimoEmote(next,next.dataset.emote,currentMimoPose(previous))
+}
+if(typeof module!=='undefined')module.exports={mimoPose,contourPath,mixMimoPose,easeMimo}
+
 function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  const has=key=>Object.values(wear).includes(key)
  const id='mimo'+ ++sceneId,adult=peak>=6,baby=peak<3,sad=['low','sad'].includes(feeling)
  const travel=destinations.includes(wear.Fondos)
  const scale=(baby?.79:adult?1.03:.94)*(travel?.77:1)
  const restingEmote=sad?'sigh':({sleepy:'sleepy',wink:'wink',curious:'surprise',shy:'shy',happy:'giggle'}[wear.Emociones]||'calm')
- const eye=x=>`<g transform="translate(${x} -3)">${sad?'<path d="M-5-7Q-1-6 3-10" fill="none" stroke="#71432b"/><circle cy="2" r="3.3"/>':has('love')?`<path d="${heartPath}" transform="scale(.56)" fill="#d86a61"/>`:has('happy')?'<path d="M-5 0Q0-8 5 0" fill="none" stroke="#69391f" stroke-width="3"/>':'<circle r="3.35"/>'}</g>`
+
  const body='M-74 2C-74-7-65-7-60-15C-33-57 33-57 60-15C65-7 74-7 74 2Q74 11 63 15C43 59-43 59-63 15Q-74 11-74 2Z'
  const foot=x=>`<g transform="translate(${x} 45)"><ellipse class="toe" rx="9" ry="7" fill="#ffe1aa"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2"/></g>`
- return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
+ return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" data-face="${wear.Emociones||''}" data-stage="${stage(peak)}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
  <defs>
  <radialGradient id="${id}skin" cx=".4" cy=".35" r=".7"><stop stop-color="#ffed95"/><stop offset=".76" stop-color="#ffdc64"/><stop offset="1" stop-color="#f8c350"/></radialGradient>
  <radialGradient id="${id}blush"><stop stop-color="#f48c58" stop-opacity=".85"/><stop offset="1" stop-color="#f48c58" stop-opacity="0"/></radialGradient>
@@ -104,7 +210,7 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  <ellipse cx="130" cy="155" rx="${scale*63}" ry="7" fill="#ae7281" opacity=".23"/>
  ${has('marlon')?marlon():''}
  <g transform="translate(130 154) scale(${scale})" stroke="#a46330" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
- <g transform="translate(0 -45)"><g class="lively">
+ <g transform="translate(0 -45)"><g class="lively"><g class="reaction">
  <g class="bob">
  <path fill="url(#${id}skin)" d="${body}"/>
  <path d="M-44-22Q-40-26-34-28" stroke="#fff9db" stroke-width="5"/><circle cx="-50" cy="-16" r="1.8" fill="#fff9db" stroke="none"/>
@@ -112,16 +218,7 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  ${dirt?grime(dirt):''}
  <g class="watch"><g class="face" fill="#693518" stroke="none">
  <ellipse cx="-36" cy="6" rx="17" ry="12" fill="url(#${id}blush)"/><ellipse cx="36" cy="6" rx="17" ry="12" fill="url(#${id}blush)"/>
- <g class="blink"><g class="eyeL">${eye(-22)}</g><g class="eyeR">${eye(22)}</g></g>
- <g fill="none" stroke="#713e27" stroke-width="2.8">
- <path class="sleepEyes" d="M-27-4Q-22 3-17-4M17-4Q22 3 27-4"/>
- <path class="winkLine" d="M17-1Q22-6 27-1"/>
- <path class="joyEyes" d="M-28-2Q-22-12-16-2M16-2Q22-12 28-2"/>
- <path class="smile" d="M-5 1Q0 7 5 1"/>
- <path class="grin" d="M-5 2Q0 5 5 2Q0 10-5 2" fill="#804329"/>
- <path class="tongue" d="M-2 4Q0 12 3 4Z" stroke-width="1" fill="#ff928b"/>
- <path class="frown" d="M-5 5Q0-1 5 5"/></g>
- <circle class="gasp" cy="4" r="3"/>
+ ${mimoFaceMarkup(restingEmote,wear.Emociones)}
  </g>${accessories(key=>['round','shades','stars'].includes(key)&&has(key))}</g>
  ${accessories(key=>['cap','crown','beret','flower','headphones'].includes(key)&&has(key))}
  <path d="${body}" fill="url(#${id}grain)" opacity=".095" stroke="none" style="pointer-events:none"/>
@@ -134,10 +231,11 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  </g>
  <g class="feet">${foot(-11)}${foot(11)}</g>
  ${has('marlon')?cuddle():''}
- </g></g></g></svg>`
+ </g></g></g></g></svg>`
 }
 let category='Accesorios'
 function shop(preview,section,replay=false){
+ const previousScene=sheet.querySelector('.scene .lemon')
  const demo=preview==='marlon'||preview==='flag'
  if(section)category=section
  const categories=['Fondos','Accesorios','Caras']
@@ -160,35 +258,52 @@ function shop(preview,section,replay=false){
  btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${pet.wear[group]===id?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div>
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
+ continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'))
  if(chosen&&slot==='Emociones')sheet.querySelector('.scene .lemon').dataset.until=Date.now()+3200
  if(demo){
   const svg=sheet.querySelector('.scene .lemon')
-  svg.dataset.emote=preview==='marlon'?'giggle':'wink'
+  setMimoEmote(svg,preview==='marlon'?'giggle':'wink')
   svg.dataset.until=Date.now()+1050
   if(replay&&matchMedia('(prefers-reduced-motion: reduce)').matches)playOnce(svg,preview)
  }
 }
 
+const mimoReactions=new WeakMap()
+function reactMimo(svg,stretch=false){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const target=svg.querySelector('.reaction')
+ if(!target)return
+ const current=getComputedStyle(target).transform
+ mimoReactions.get(target)?.cancel()
+ // A separate joint layers gestures over the breathing animation, which
+ // continues uninterrupted. If interrupted, start from the displayed matrix.
+ const animation=target.animate([
+  {transform:current==='none'?'none':current},
+  {transform:stretch?'translateY(-4px) scale(.94,1.08)':'translateY(-8px) rotate(4deg)',offset:.42},
+  {transform:stretch?'scale(1.025,.975)':'translateY(1px) scale(1.025,.975)',offset:.75},
+  {transform:'none'}
+ ],{duration:stretch?850:620,easing:'ease-in-out'})
+ mimoReactions.set(target,animation)
+}
 // Idle gestures are local only. They never change the user's points or inventory.
 function emote(svg,reason){
  if(!svg)return
  const down=svg.matches('.sad,.low')
  const choices=reason==='reward'?['delight']:reason==='touch'?['delight','kiss','wink','giggle','play']:
-  down?['sigh','sniff']:['calm','wink','giggle','look','surprise','sleepy','delight','shy','stretch',svg.dataset.resting||'calm']
+  down?['sigh','sniff']:['calm','wink','giggle','look','lookLeft','surprise','sleepy','delight','shy','stretch',svg.dataset.resting||'calm']
  if(!reason&&!down&&svg.dataset.resting&&svg.dataset.resting!=='calm'&&svg.dataset.emote!==svg.dataset.resting){
-  svg.dataset.emote=svg.dataset.resting
+  setMimoEmote(svg,svg.dataset.resting)
   return
  }
  const pool=choices.filter(x=>x!==svg.dataset.emote)
- svg.dataset.emote=pool[Math.floor(Math.random()*pool.length)]||choices[0]
+ setMimoEmote(svg,pool[Math.floor(Math.random()*pool.length)]||choices[0])
+ if(svg.dataset.emote==='stretch')reactMimo(svg,true)
  if(svg.dataset.emote==='play')setTimeout(()=>{
-  if(svg.dataset.emote==='play')svg.dataset.emote=svg.dataset.resting||'calm'
+  if(svg.dataset.emote==='play')setMimoEmote(svg,svg.dataset.resting||'calm')
  },850)
  if(reason){
   svg.dataset.until=Date.now()+2200
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   svg.querySelector('.lively').animate([{transform:'translateY(0)'},{transform:'translateY(-8px) rotate(4deg)'},{transform:'translateY(0)'}],{duration:480,easing:'ease-out'})
-  }
+  reactMimo(svg)
  }
 }
 function idle(){
@@ -199,7 +314,7 @@ function idle(){
 
    if(svg.dataset.until){
     delete svg.dataset.until
-    svg.dataset.emote=svg.dataset.resting||'calm'
+    setMimoEmote(svg,svg.dataset.resting||'calm')
    }else emote(svg)
   })
  }

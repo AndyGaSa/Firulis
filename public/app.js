@@ -121,6 +121,7 @@ function celebrate(levels){
  if(animate)$('#toast').animate([{transform:'translateX(-50%) scale(.6)',opacity:0},{transform:'translateX(-50%) scale(1.09)',offset:.7},{transform:'translateX(-50%) scale(1)'}],380)
 }
 function render(){
+ const previousMimo=root.querySelector('.portrait .lemon')
  const w=week(date),d=day(date),list=planned(date),count=list.filter(m=>d.taken?.[m.id]).length
  const n=w.filter(active).length,month=date.slice(0,7),hair=S.hair[month]
  const names=['Hoy','Actividad','Pelo','Rutina']
@@ -156,6 +157,7 @@ function render(){
  }
  if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+(S.meds.length?'':hero('<small>PARA EMPEZAR</small><h2>Tu primera toma</h2>'+btn('add','＋ Añadir','primary'))+card('bell','Avisos en el móvil','Elige la hora en cada toma y activa la campana.','','mint'))+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),pencil('edit:'+m.id,'Editar pauta de '+m.name))).join('')+btn('alerts','Gestionar avisos','full')
  root.innerHTML=html+'<nav>'+names.map((k,i)=>btn('tab:'+i,icon(k)+k,i===tab?'current':'')).join('')+'</nav>'
+ continueMimoFace(previousMimo,root.querySelector('.portrait .lemon'))
  document.querySelector('[data-a="nextMonth"]')?.toggleAttribute('disabled',month>=today().slice(0,7))
  document.querySelectorAll('[data-a^="date:"],[data-a^="editDay:"]').forEach(b=>b.disabled=b.dataset.a.split(':')[1]>today())
  document.querySelector('[data-a="next"]')?.toggleAttribute('disabled',shift(w[0],7)>today())
