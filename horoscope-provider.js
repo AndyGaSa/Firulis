@@ -66,7 +66,13 @@ function makeProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>
   attemptDay=date;retryAfter=+time+15*60*1000
   pending=(async()=>{
    try{
-    const excerpts=normalize(await request(API),date)
+    const payload=await request(API)
+    if(!cached.available&&/^\d{4}-\d{2}-\d{2}$/.test(payload?.date)&&payload.date<date){
+     cached={...cached,awaitingPublication:true}
+     return cached
+    }
+    cached=status(date,cached.headlines)
+    const excerpts=normalize(payload,date)
     let headlines={...cached.headlines}
     const missing=keys.filter(key=>!headlines[key])
     for(let i=0;i<missing.length;i+=3){

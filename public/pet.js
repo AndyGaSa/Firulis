@@ -55,12 +55,31 @@ function coin(){
  <path d="M15 20Q16 10 8 11Q8 17 15 17Q23 15 22 8Q15 8 15 17" fill="#be7933"/>
  <path stroke="#fff9dc" stroke-linecap="round" stroke-width="2" d="M6 10l3-4"/></svg>`
 }
+const atlases=['paisajes.webp','paisajes-viaje.webp','paisajes-cozy.webp']
+const artwork=new Map()
+function prepareShopArt(){
+ for(const file of atlases){
+  if(artwork.has(file))continue
+  const img=new Image()
+  artwork.set(file,img)
+  img.fetchPriority='low'
+  img.src='/'+file
+  img.decode().then(()=>{img.ready=true}).catch(()=>artwork.delete(file))
+ }
+}
+function readyScene(bg){
+ const index=destinations.indexOf(bg)
+ return index<0||artwork.get(atlases[Math.floor(index/4)])?.ready?bg:'auto-'+faceRules.dayPhase(new Date())
+}
+function checkBadge(active){
+ return `<span class="owned${active?' equipped':''}" role="img" aria-label="${active?'En uso':'En tu colección'}">✓</span>`
+}
 function backdrop(bg){
  if(bg?.startsWith('auto-'))return autoBackdrop(bg.slice(5))
  const index=destinations.indexOf(bg)
  if(index>=0){
   const cozy=index>=8,fresh=index>=4&&!cozy,tile=index%4,w=fresh?600:768,h=fresh?400:512
-  return `<svg width="260" height="176" viewBox="${tile%2*w+2} ${Math.floor(tile/2)*h+2} ${w-4} ${h-4}" preserveAspectRatio="xMidYMid slice" overflow="hidden"><image href="/${cozy?'paisajes-cozy.webp':fresh?'paisajes-viaje.webp':'paisajes.webp'}" width="${w*2}" height="${h*2}"/></svg>`
+  return `<svg width="260" height="176" viewBox="${tile%2*w+2} ${Math.floor(tile/2)*h+2} ${w-4} ${h-4}" preserveAspectRatio="xMidYMid slice" overflow="hidden"><image href="/${atlases[Math.floor(index/4)]}" width="${w*2}" height="${h*2}"/></svg>`
  }
  const night=bg==='night',sea=bg==='beach'
  return `<rect width="260" height="176" fill="${night?'#504775':sea?'#b8e4ed':'#fff5e7'}"/>
@@ -392,7 +411,7 @@ function shop(preview,section,replay=false,justEquipped=null){
   else look.wear[slot]=preview
  }
  const sampleScene=shopScenes()
- const scene=chosen&&!['Fondos','Emociones'].includes(slot)?nextScene(pet):null
+ const scene=chosen&&!['Fondos','Emociones'].includes(slot)?readyScene(nextScene(pet)):null
  const isFace=slot==='Emociones'
  const equipped=auto?!pet.wear.Fondos:isFace?selected.includes(preview):pet.wear[slot]===preview
  const owned=auto||pet.owned.includes(preview),price=chosen&&!auto?itemPrice(preview,pet):0
@@ -412,8 +431,8 @@ function shop(preview,section,replay=false,justEquipped=null){
  ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
  ${category==='Caras'?`<div class="faceSelectionInfo"><b>Mis caras · ${selected.length}</b><small>${selected.length===0?'Mimo expresa su estado natural.':selected.length===1?'Alterna su estado natural con tu cara cada 12 segundos.':'Alterna su estado natural y las caras seleccionadas cada 12 segundos.'} Los estados naturales indican sus cuidados.</small>${selected.length?btn('equip:natural-face','Usar estado natural','plain'):''}</div><h3 class="naturalTitle">Prueba los estados naturales</h3><div class="naturalStates">${naturalCards()}</div><h3 class="naturalTitle">Caras de la tienda</h3>`:''}
- ${(category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:category==='Fondos'?['Fondos']:['Emociones']).map(group=>`<div class="shopGroup">${category==='Accesorios'?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${group==='Fondos'?btn('try:auto-background',`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak})}</span>Según la hora<small>Siempre gratis</small>${!pet.wear.Fondos?'<span class="owned">✓ En uso</span>':''}`,auto?'selected':''):''}${Object.entries(items).filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
- btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{backdrop:category==='Accesorios'?sampleScene(pet):null,previewFace:group==='Emociones'?id:null})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
+ ${(category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:category==='Fondos'?['Fondos']:['Emociones']).map(group=>`<div class="shopGroup">${category==='Accesorios'?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${group==='Fondos'?btn('try:auto-background',`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak})}</span>Según la hora<small>Siempre gratis</small>${!pet.wear.Fondos?checkBadge(true):''}`,auto?'selected':''):''}${Object.entries(items).filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
+ btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{backdrop:category==='Accesorios'?readyScene(sampleScene(pet)):null,previewFace:group==='Emociones'?id:null})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?checkBadge(true):pet.owned.includes(id)?checkBadge(false):''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
  continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'),!!justEquipped)

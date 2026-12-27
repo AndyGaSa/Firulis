@@ -27,7 +27,11 @@ const revision=process.env.APP_REVISION||'local'
 const pageRevision=/^[\w.-]{1,128}$/.test(revision)?revision:'local'
 const indexHtml=require('node:fs').readFileSync(require('node:path').join(__dirname,'public/index.html'),'utf8').replaceAll('__FIRULIS_REVISION__',pageRevision)
 app.get(['/', '/index.html'],(req,res)=>res.type('html').send(indexHtml))
-app.use(express.static('public'),express.json({limit:'1mb'}))
+app.use(express.static('public',{setHeaders(res,file){
+ // Only public artwork may be reused across shop renders.
+ if(/[/\\](?:paisajes(?:-viaje|-cozy)?\.webp|paper\.png)$/.test(file))
+  res.setHeader('Cache-Control','public, max-age=86400')
+}}),express.json({limit:'1mb'}))
 app.use('/auth',require('express-rate-limit').rateLimit({windowMs:60000,limit:20}))
 const hash=(p,s)=>crypto.scryptSync(p,s,64)
 app.post('/auth',(req,res)=>{

@@ -207,3 +207,21 @@ test('Contextual moods indicate care, neglect and Madrid local sleep hours',()=>
  assert.equal(careMood({},new Date('2026-12-28T05:00:00Z')),'calm')
  assert.equal(careMood({},new Date('2026-06-27T21:00:00Z')),'sleep')
 })
+
+test('Madrid 00:21 shows pending publication until the provider advances its date',async()=>{
+ const {makeProvider}=require('./horoscope-provider')
+ let now=new Date('2026-12-27T23:21:00Z'),calls=0
+ const provider=makeProvider({now:()=>now,fetcher:async()=>{
+  calls++
+  return {ok:true,json:async()=>({date:calls===1?'2026-12-27':'2026-12-28'})}
+ }})
+ const feed=await provider()
+ assert.equal(feed.date,'2026-12-28')
+ assert.equal(feed.awaitingPublication,true)
+ assert.equal(feed.available,false)
+ assert.equal((await provider()).awaitingPublication,true)
+ assert.equal(calls,1)
+ now=new Date('2026-12-27T23:36:00Z')
+ assert.equal((await provider()).awaitingPublication,undefined)
+ assert.equal(calls,2)
+})

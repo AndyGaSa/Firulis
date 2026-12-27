@@ -150,6 +150,7 @@ function celebrate(levels,gesture){
  if(animate)$('#toast').animate([{transform:'translateX(-50%) scale(.6)',opacity:0},{transform:'translateX(-50%) scale(1.09)',offset:.7},{transform:'translateX(-50%) scale(1)'}],380)
 }
 function render(){
+ prepareShopArt()
  $('#publicHoroscopeCredit').hidden=true
  const previousMimo=root.querySelector('.portrait .lemon')
  const w=week(date),d=day(date),list=planned(date),count=list.filter(m=>d.taken?.[m.id]).length
@@ -169,7 +170,7 @@ function render(){
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
  <div class="level"><div class="row"><b>✦ Nivel ${progress.level}</b><small>${progress.progress} / ${progress.needed} para subir</small></div>${bar(progress.fraction)}</div>`
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
- if(horoscope)html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle">${esc(horoscope.title||(horoscope.unavailable?'Horóscopo no disponible':'Consultando el cielo…'))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
+ if(horoscope)html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle">${esc(horoscopeLabel(horoscope))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
  html+=section('Mis tomas',btn('add','＋ Añadir'))
  html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')),'','editTake:'+m.id,'Editar toma de '+m.name)).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
  html+=card('Skincare','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
@@ -196,6 +197,11 @@ function render(){
  document.querySelector('[data-a="next"]')?.toggleAttribute('disabled',shift(w[0],7)>today())
  refreshHoroscope()
 }
+function horoscopeLabel(item){
+ if(item.title)return item.title
+ if(!item.unavailable)return 'Consultando el cielo…'
+ return horoscopeFeed?.awaitingPublication?'Pendiente de publicación':'Horóscopo no disponible'
+}
 async function refreshHoroscope(){
  if(!S||S.zodiac==='off'||tab!==0||document.hidden||horoscopeLoading)return
  const day=today()
@@ -209,7 +215,7 @@ async function refreshHoroscope(){
  }catch{horoscopeFeed={date:day,available:false}}finally{horoscopeLoading=false}
  if(!S||S.zodiac==='off'||tab!==0||today()!==day)return
  const item=dailyHoroscope(day,S.zodiac,horoscopeFeed),title=$('.horoscopeTitle')
- if(title&&item)title.textContent=item.title||'Horóscopo no disponible'
+ if(title&&item)title.textContent=horoscopeLabel(item)
  prefetchTauro(day)
 }
 let editing
@@ -276,6 +282,10 @@ function showHoroscopeDetail(){
  modal(symbol+' '+name+' · Hoy',`<div class="horoscopeDetailIntro"><small>${fmt(day)} · Lectura lúdica</small>${reading?.title?`<h3>${esc(reading.title)}</h3>`:''}</div><div class="horoscopeDetailContent" aria-live="polite"><p>Consultando tu lectura…</p></div><footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a> · Traducción automática</footer>`)
  const content=sheet.querySelector('.horoscopeDetailContent')
  sheet.scrollTop=0
+ if(reading?.unavailable&&horoscopeFeed?.awaitingPublication){
+  content.textContent='CosmyDay todavía muestra la lectura anterior. Volveremos a consultar la de hoy automáticamente cada 15 minutos.'
+  return
+ }
  function display(feed){
   if(content.isConnected&&sheet.open&&validReading(feed,day,id))content.innerHTML=feed.sections.map(section=>`<section class="horoscopeDetailSection"><h3>${esc(section.label)}${section.language==='en'?' <small>Original en inglés</small>':''}</h3><p>${esc(section.text)}</p></section>`).join('')
  }
