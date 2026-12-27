@@ -152,3 +152,19 @@ test('Compact detail keeps a complete sentence under the translation budget',()=
  assert.equal(compactDetail(longer),first)
  assert.ok(Buffer.byteLength(compactDetail('a word '.repeat(50)),'utf8')<=160)
 })
+
+test('New cosmetics preserve old purchase IDs and spending; previews and swaps never grant extra coins',()=>{
+ const state={days:{},meds:[],steps:null}
+ const prior={peak:4,coins:29,owned:['scarf','alcala'],wear:{Cuello:'scarf',Fondos:'alcala'},freeBackground:null}
+ const unchanged=wallet(state,prior)
+ assert.deepEqual(unchanged,prior)
+ const gift=wallet(state,prior,'mongolia')
+ assert.equal(gift.coins,29);assert.equal(gift.freeBackground,'mongolia')
+ const hat=wallet(state,gift,'mushroom')
+ assert.equal(hat.coins,21);assert.deepEqual(hat.owned,['scarf','alcala','mongolia','mushroom'])
+ const face=wallet(state,hat,'zen')
+ assert.equal(face.coins,16)
+ assert.equal(wallet(state,face,'mushroom').coins,16)
+ assert.equal(wallet(state,face,'scarf').coins,16)
+ assert.deepEqual(wallet(state,face),face)
+})

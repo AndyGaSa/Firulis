@@ -1,6 +1,8 @@
 function stage(peak){return peak>=6?'Adulto':peak>=3?'Joven':'Bebé'}
 let sceneId=0
-const destinations=['alcala','bcn','rio','tigre']
+const originalDestinations=['alcala','bcn','rio','tigre']
+const newDestinations=['mongolia','kyoto','patagonia','cappadocia']
+const destinations=[...originalDestinations,...newDestinations]
 const heartPath='M0 10C-28-5-8-20 0-9C8-20 28-5 0 10Z'
 function coin(){
  return `<svg class="coinArt" width="21" height="21" viewBox="0 0 30 30" aria-hidden="true">
@@ -12,7 +14,10 @@ function coin(){
 }
 function backdrop(bg){
  const index=destinations.indexOf(bg)
- if(index>=0)return `<svg width="260" height="176" viewBox="${index%2*768+2} ${index>1?514:2} 764 508" preserveAspectRatio="xMidYMid slice" overflow="hidden"><image href="/paisajes.webp" width="1536" height="1024"/></svg>`
+ if(index>=0){
+  const fresh=index>=originalDestinations.length,tile=index%4,w=fresh?600:768,h=fresh?400:512
+  return `<svg width="260" height="176" viewBox="${tile%2*w+2} ${Math.floor(tile/2)*h+2} ${w-4} ${h-4}" preserveAspectRatio="xMidYMid slice" overflow="hidden"><image href="/${fresh?'paisajes-viaje.webp':'paisajes.webp'}" width="${w*2}" height="${h*2}"/></svg>`
+ }
  const night=bg==='night',sea=bg==='beach'
  return `<rect width="260" height="176" fill="${night?'#504775':sea?'#b8e4ed':'#fff5e7'}"/>
  ${sea||night?`<circle cx="203" cy="40" r="23" fill="#ffefae"/>
@@ -42,16 +47,25 @@ function sprout(baby,adult,sad){
  ${adult?`<g transform="translate(-2 -2)" fill="#fff8d7" stroke="#d49747" stroke-width=".8">${[0,72,144,216,288].map(a=>`<ellipse rx="4" ry="7" cy="-7" transform="rotate(${a})"/>`).join('')}<circle r="3.5" fill="#ffc555"/></g>`:''}</g></g>`
 }
 function accessories(has){
- const glasses=has('round')||has('shades')||has('stars')
+ const glasses=has('round')||has('shades')||has('stars')||has('petal')
  return `${glasses?`<g stroke="#90522f" stroke-width="2.8" fill="none"><path d="M-6-2Q0-7 6-2M-40-4H-48M40-4H48"/>
- ${[-23,23].map(x=>has('round')?`<circle cx="${x}" cy="-2" r="17"/>`:has('stars')?`<path transform="translate(${x} -2)" d="M0-17L5-6 17-5 8 3 11 15 0 9-11 15-8 3-17-5-5-6Z" fill="#ffda80" stroke="#b98146"/>`:`<g transform="translate(${x} 0) scale(1.25)"><path d="${heartPath}" fill="#653c32" stroke="#d37c56"/><path d="M-10-5l3-3" stroke="#edb995"/></g>`).join('')}</g>`:''}
+ ${[-23,23].map(x=>has('round')?`<circle cx="${x}" cy="-2" r="17"/>`:has('petal')?`<g transform="translate(${x} -2)" stroke="#c58a63" stroke-width="1.35" fill="#ffefd3">${Array.from({length:8},(_,i)=>`<ellipse cy="-15" rx="5.2" ry="7" transform="rotate(${i*45})"/>`).join('')}<circle r="12.5" stroke="#d7a348" stroke-width="2.5" fill="none"/></g>`:has('stars')?`<path transform="translate(${x} -2)" d="M0-17L5-6 17-5 8 3 11 15 0 9-11 15-8 3-17-5-5-6Z" fill="#ffda80" stroke="#b98146"/>`:`<g transform="translate(${x} 0) scale(1.25)"><path d="${heartPath}" fill="#653c32" stroke="#d37c56"/><path d="M-10-5l3-3" stroke="#edb995"/></g>`).join('')}</g>`:''}
  ${has('cap')?`<g stroke="#bc6860" fill="#f3a198"><path d="M-43-32Q-35-88 21-62Q38-53 40-28"/>
  <path d="M-24-38Q-23-54-12-64M-5-40Q-4-59-1-63M14-39Q16-51 9-60" stroke="#ffcdba" fill="none"/>
- <path d="M-48-36Q0-56 46-33L45-22Q0-40-48-24Z" fill="#ffbead"/><circle cx="-23" cy="-63" r="11" fill="#ffd7c7"/></g>`:has('crown')?`<g fill="#ffce56"><path d="M-25-34L-30-59L-13-49L0-69L13-49L30-59L25-34Q0-39-25-34Z"/><path d="M0-57L6-49L0-42L-6-49Z" fill="#ff9690"/>${[-30,0,30].map(x=>`<circle cx="${x}" cy="${x?-59:-69}" r="4"/>`).join('')}</g>`:has('beret')?`<g class="beret" fill="#b9a2d9" stroke="#81669b"><path d="M-39-29Q-47-43-23-54Q4-66 31-48Q53-33 23-26Q-1-38-39-29Z"/><path d="M-36-30Q-3-39 28-28L25-22Q-3-30-35-24Z" fill="#9178b9"/><path d="M-1-56l-2-6" fill="none"/></g>`:''}
+ <path d="M-48-36Q0-56 46-33L45-22Q0-40-48-24Z" fill="#ffbead"/><circle cx="-23" cy="-63" r="11" fill="#ffd7c7"/></g>`:has('crown')?`<g fill="#ffce56"><path d="M-25-34L-30-59L-13-49L0-69L13-49L30-59L25-34Q0-39-25-34Z"/><path d="M0-57L6-49L0-42L-6-49Z" fill="#ff9690"/>${[-30,0,30].map(x=>`<circle cx="${x}" cy="${x?-59:-69}" r="4"/>`).join('')}</g>`:has('beret')?`<g class="beret" fill="#b9a2d9" stroke="#81669b"><path d="M-39-29Q-47-43-23-54Q4-66 31-48Q53-33 23-26Q-1-38-39-29Z"/><path d="M-36-30Q-3-39 28-28L25-22Q-3-30-35-24Z" fill="#9178b9"/><path d="M-1-56l-2-6" fill="none"/></g>`:has('mushroom')?`<g stroke="#b65c53" stroke-width="2"><path d="M-43-32C-48-42-34-68-10-72C19-79 40-63 46-37Q10-29-43-32Z" fill="#e99185"/><path d="M-43-32Q0-45 46-37Q43-27 4-25Q-31-25-43-32Z" fill="#ffe5c9"/><g fill="#fff5df" stroke="none"><ellipse cx="-22" cy="-55" rx="8" ry="5" transform="rotate(-25 -22 -55)"/><ellipse cx="9" cy="-62" rx="9" ry="5"/><ellipse cx="31" cy="-47" rx="6" ry="5"/><ellipse cx="-1" cy="-43" rx="6" ry="4"/></g><path d="M-28-32l8 3m17-5v7m20-8l-3 6" fill="none" stroke="#d09c78" stroke-width="1.3"/></g>`:has('rainhat')?`<g stroke="#7d8f6e" stroke-width="2" fill="#a9c5a1"><path d="M-34-33L-27-56Q0-64 25-56L36-32Z"/><path d="M-46-34Q0-47 46-34L49-26Q0-35-49-25Z" fill="#c6d9aa"/><path d="M-32-37Q0-44 32-37" stroke="#f8efc9" stroke-width="4"/><path d="M-14-55l-4 10" stroke="#e6ebc9"/></g>`:''}
  ${has('flower')?`<g transform="translate(43 -29)"><g class="flower" fill="#f3a5b7" stroke="#bd7489" stroke-width="1.6">${[0,72,144,216,288].map(a=>`<ellipse cy="-7" rx="5" ry="8" transform="rotate(${a})"/>`).join('')}<circle r="4.3" fill="#ffdd86"/></g></g>`:''}
+ ${has('leafbow')?`<g transform="translate(25 -43) rotate(-17)" stroke="#ad6b8c" stroke-width="1.8" fill="#e8a7c7"><path d="M0 0C-17-16-23-12-19-3Q-24 8-2 5M0 0C17-16 23-10 18-3Q23 7 2 5Z"/><path d="M-2 4l-7 14 8-3 4-10M3 4l12 10-1-9-6-4" fill="#f3c1d5"/><rect x="-4" y="-4" width="8" height="8" rx="3" fill="#f7d0de"/></g>`:''}
  ${has('headphones')?`<g class="headphones" stroke="#9e79aa"><path d="M-61-7Q-66-56 0-58Q66-56 61-7" fill="none" stroke-width="5"/><rect x="-68" y="-19" width="13" height="28" rx="5" fill="#c6a9dc"/><rect x="55" y="-19" width="13" height="28" rx="5" fill="#c6a9dc"/><path d="M-63-13v16M63-13v16" stroke="#e9d8f6"/></g>`:''}
  ${has('bow')?`<g transform="translate(0 28)"><g class="bowTie" fill="#e69a9e" stroke="#ad6869"><path d="M0 0Q-16-13-19-9L-18 9Q-14 13 0 0Q16-13 19-9L18 9Q14 13 0 0Z"/><rect x="-4" y="-4" width="8" height="8" rx="3" fill="#f7c3ad"/></g></g>`:''}
- ${has('scarf')?`<g transform="translate(0 30)" stroke="#668e89" stroke-width="1.8" fill="#a5cebc"><path d="M-32-7Q0 3 33-7L31 3Q0 15-31 3Z"/><path class="scarfTail" d="M14 4Q26 10 28 24L18 27Q16 15 7 8Z"/><path d="M18 24l9-3M-23-3l1 7M-10 0v7M3 0v8" stroke="#e9f2cf"/></g>`:''}`
+ ${has('scarf')?`<g class="knittedScarf" transform="translate(0 21)" stroke="#648f87" stroke-width="1.85" fill="#a9cdb7">
+ <path class="scarfTail" d="M37 5C52 8 55 18 53 31Q45 33 39 29C42 17 35 15 29 13Z"/><path d="M40 30l-1 5m5-4v5m4-5v5m4-6v5" stroke="#648f87" stroke-width="1.4"/>
+ <path d="M-56-9Q-14 10 54-9Q55-1 48 9Q3 31-49 10Q-57 2-56-9Z"/>
+ <path d="M-48-4Q-4 18 47-3M-44 4Q-2 24 43 5" stroke="#e1ead0" stroke-width="2.7" fill="none"/>
+ <path d="M-36 0l-2 7m13-3-1 8m13-4-1 8m13-5v8m12-9 1 7m11-10 2 7" stroke="#79a292" stroke-width="1.1" fill="none"/>
+ <path d="M28 3Q36-2 43 2L42 15Q34 20 27 13Z" fill="#c5ddc3"/><path d="M33 5l7-1m-8 7 8-3" stroke="#86a996" stroke-width="1.2"/>
+ </g>`:''}
+ ${has('bandana')?`<g transform="translate(0 24)" stroke="#bf6e65" stroke-width="1.8"><path d="M-44-6Q0 12 44-6L35 6Q17 26 0 26Q-19 26-35 6Z" fill="#eaa19a"/><path d="M-27 1l27 21L27 1M-15 5l15 13L15 5" stroke="#ffe0bf" fill="none" stroke-width="2"/><circle cx="0" cy="8" r="2" fill="#fff4dd" stroke="none"/><path d="M-43-5l-8 5 6 8 8-6" fill="#f7c6a9"/></g>`:''}
+ ${has('brooch')?`<g transform="translate(-35 25)" stroke="#ae855e" stroke-width="1.7"><circle r="10.5" fill="#f5d894"/><path d="M4-7A8 8 0 1 0 7 5A7 7 0 0 1 4-7Z" fill="#fff7d9"/><path d="M5-5v5m-2.5-2.5h5" stroke="#c58e53" stroke-width="1.2"/></g>`:''}`
 }
 function argentina(id){
  return `<g transform="translate(27 153) scale(.65)" stroke="#99643b" stroke-linecap="round"><ellipse cx="0" cy="3" rx="15" ry="4" fill="#ae7281" opacity=".23" stroke="none"/><path d="M-9 3Q-7-2 0-2Q7-2 9 3Z" fill="#d9aa75" stroke-width="2"/><g class="littleFlag">
@@ -117,6 +131,9 @@ function mimoPose(emote='calm',face=''){
  case 'lookLeft':dx=-8;dy=-2;mx=-4;break
  case 'surprise':left=right='wide';dy=-2;mouth='o';my=6;break
  case 'shy':dx=-2;dy=2;scale=.86;break
+ case 'proud':left=right='joy';dy=-2;mouth='smile';my=1;scale=.85;break
+ case 'cheeky':left='wide';right='joy';dx=2;mx=4;mouth='grin';my=4;scale=.9;break
+ case 'zen':left=right='sleep';dy=-1;mouth='smile';my=4;scale=1.04;break
  case 'kiss':mouth='o';my=5;scale=.9;break
  case 'play':left=right='joy';mouth='grin';break
  case 'sniff':left=right='dot';dy=2;mouth='o';my=6;break
@@ -195,7 +212,7 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  const id='mimo'+ ++sceneId,adult=peak>=6,baby=peak<3,sad=['low','sad'].includes(feeling)
  const travel=destinations.includes(wear.Fondos)
  const scale=(baby?.79:adult?1.03:.94)*(travel?.77:1)
- const restingEmote=sad?'sigh':({sleepy:'sleepy',wink:'wink',curious:'surprise',shy:'shy',happy:'giggle'}[wear.Emociones]||'calm')
+ const restingEmote=sad?'sigh':({sleepy:'sleepy',wink:'wink',curious:'surprise',shy:'shy',happy:'giggle',proud:'proud',cheeky:'cheeky',zen:'zen'}[wear.Emociones]||'calm')
 
  const body='M-74 2C-74-7-65-7-60-15C-33-57 33-57 60-15C65-7 74-7 74 2Q74 11 63 15C43 59-43 59-63 15Q-74 11-74 2Z'
  const foot=x=>`<g transform="translate(${x} 45)"><ellipse class="toe" rx="9" ry="7" fill="#ffe1aa"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2"/></g>`
@@ -219,11 +236,11 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  <g class="watch"><g class="face" fill="#693518" stroke="none">
  <ellipse cx="-36" cy="6" rx="17" ry="12" fill="url(#${id}blush)"/><ellipse cx="36" cy="6" rx="17" ry="12" fill="url(#${id}blush)"/>
  ${mimoFaceMarkup(restingEmote,wear.Emociones)}
- </g>${accessories(key=>['round','shades','stars'].includes(key)&&has(key))}</g>
- ${accessories(key=>['cap','crown','beret','flower','headphones'].includes(key)&&has(key))}
+ </g>${accessories(key=>['round','shades','stars','petal'].includes(key)&&has(key))}</g>
+ ${accessories(key=>['cap','crown','beret','flower','headphones','mushroom','rainhat','leafbow'].includes(key)&&has(key))}
  <path d="${body}" fill="url(#${id}grain)" opacity=".095" stroke="none" style="pointer-events:none"/>
+ ${accessories(key=>['bow','scarf','bandana','brooch'].includes(key)&&has(key))}
  <g transform="translate(-23 21)"><path class="handLeft" d="M0 0Q11-13 18-3Q24 5 13 19" fill="none"/></g>
- ${accessories(key=>['bow','scarf'].includes(key)&&has(key))}
  <g class="freePaw">
  ${adult?'<g transform="translate(51 1)"><path class="handRight" d="M-5-6Q5-29 17-17Q32-4 5 14" fill="#ffdb6d"/></g>':`<g transform="translate(23 21)"><path class="handRight" d="M0 0Q-11-13-18-3Q-24 5-13 19" fill="none"/></g>`}
  </g>
@@ -233,13 +250,13 @@ function lemon({peak=1,wear={}}={},feeling='calm',dirt=0){
  ${has('marlon')?cuddle():''}
  </g></g></g></g></svg>`
 }
+if(typeof module!=='undefined')module.exports.lemon=lemon
 let category='Accesorios'
 function shop(preview,section,replay=false){
  const previousScene=sheet.querySelector('.scene .lemon')
  const demo=preview==='marlon'||preview==='flag'
  if(section)category=section
  const categories=['Fondos','Accesorios','Caras']
- const groupOf=slot=>slot==='Fondos'?'Fondos':slot==='Emociones'?'Caras':'Accesorios'
  const pet=S.pet
  const chosen=preview&&items[preview],slot=chosen?.[0]
  const look=chosen?{...pet,wear:{...pet.wear,[slot]:preview}}:pet
@@ -254,8 +271,8 @@ function shop(preview,section,replay=false){
  ${chosen?`<div class="row selection"><b>${chosen[1]}</b>${!owned&&pet.coins<price?'<small>Faltan '+(price-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
  ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
- <div class="goods">${Object.entries(items).filter(([,v])=>groupOf(v[0])===category).map(([id,[group,title,price]])=>
- btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${pet.wear[group]===id?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div>
+ ${(category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:category==='Fondos'?['Fondos']:['Emociones']).map(group=>`<div class="shopGroup">${category==='Accesorios'?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${Object.entries(items).filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
+ btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${pet.wear[group]===id?'<span class="owned">✓ En uso</span>':pet.owned.includes(id)?'<span class="owned">Tuyo</span>':''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
  continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'))

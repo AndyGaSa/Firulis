@@ -154,8 +154,8 @@ test('Starter balance migrates legacy purchases and grants exactly one chosen ba
  const reequipped=wallet(state,other,'night')
  assert.equal(reequipped.coins,11)
  assert.equal(reequipped.freeBackground,'night')
- assert.equal(Object.values(items).filter(([slot])=>slot==='Emociones').length,6)
- assert.equal(Object.values(items).filter(([slot])=>!['Emociones','Fondos'].includes(slot)).length,12)
+ assert.equal(Object.values(items).filter(([slot])=>slot==='Emociones').length,9)
+ assert.equal(Object.values(items).filter(([slot])=>!['Emociones','Fondos'].includes(slot)).length,18)
 })
 
 test('Shop purchases persist across reload, reject duplicate/stale requests and ignore client wallet edits',async t=>{

@@ -292,3 +292,12 @@ dialog code{overflow-wrap:anywhere;font-size:13px;color:#544194}dialog code:not(
 .horoscopeDetailSection h3{font-size:16px;color:#554197}
 .horoscopeDetailSection h3 small{display:inline;font-size:11px;font-weight:400}
 .horoscopeDetailSection p{margin:6px 0 12px;color:#49445d;line-height:1.6}
+
+/* New travel postcards and the more carefully fitted knitted scarf. */
+.companion.mongolia{background:#e8e4ba}.companion.kyoto{background:#f9dce1}.companion.patagonia{background:#cee8e7}.companion.cappadocia{background:#f9dfc6}
+.lemon .knittedScarf .scarfTail{transform-origin:37px 5px;animation-duration:3.8s}
+.shopGroup h3{margin:8px 3px 10px;color:#625775;font-size:13px;font-weight:650}
+.shopGroup+.shopGroup{margin-top:15px}
+.lemon[data-emote=proud] .mimo-brows{opacity:.55;translate:0 -1px}
+.lemon[data-emote=zen] .mimo-blink{animation:none}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}

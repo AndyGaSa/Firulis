@@ -1,8 +1,8 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {mimoPose,contourPath,mixMimoPose,easeMimo}=require('./public/pet')
-const expressions=['calm','wink','giggle','look','lookLeft','surprise','sleepy','shy','stretch','kiss','play','sniff','sigh','delight']
-const accessories=['','love','happy','sleepy','wink','curious','shy']
+const {mimoPose,contourPath,mixMimoPose,easeMimo,lemon}=require('./public/pet')
+const expressions=['calm','wink','giggle','look','lookLeft','surprise','sleepy','shy','stretch','kiss','play','sniff','sigh','delight','proud','cheeky','zen']
+const accessories=['','love','happy','sleepy','wink','curious','shy','proud','cheeky','zen']
 test('Every facial pose has compatible finite cubic contours and closed paths',()=>{
  for(const face of accessories)for(const e of expressions){
   const pose=mimoPose(e,face)
@@ -37,4 +37,27 @@ test('An interrupted transition can start from the exact current shape',()=>{
  assert.notDeepEqual(mixMimoPose(moving,second,.01),start)
  const near=mixMimoPose(moving,second,.99)
  assert.ok(near.every((v,i)=>Math.abs(v-second[i])<=Math.abs(moving[i]-second[i])+.0001))
+})
+
+test('Travel backgrounds preserve the original atlas and select the new postcards independently',()=>{
+ for(const [keys,asset,w,h] of [
+  [['alcala','bcn','rio','tigre'],'paisajes.webp',768,512],
+  [['mongolia','kyoto','patagonia','cappadocia'],'paisajes-viaje.webp',600,400]
+ ]){
+  keys.forEach((key,i)=>{
+   const scene=lemon({peak:6,wear:{Fondos:key}})
+   assert.ok(scene.includes('href="/'+asset+'"'))
+   assert.ok(scene.includes('viewBox="'+[i%2*w+2,Math.floor(i/2)*h+2,w-4,h-4].join(' ')+'"'))
+  })
+ }
+})
+test('New accessories and emotions render across all growth stages',()=>{
+ const {items}=require('./public/game')
+ for(const peak of [1,3,6])for(const key of ['scarf','petal','mushroom','rainhat','leafbow','bandana','brooch','proud','cheeky','zen']){
+  const scene=lemon({peak,wear:{[items[key][0]]:key}})
+  assert.ok(scene.startsWith('<svg'))
+  assert.notEqual(scene.replace(/mimo\d+/g,'mimo'),lemon({peak}).replace(/mimo\d+/g,'mimo'),key)
+  assert.ok(!scene.includes('undefined'))
+ }
+ for(const face of ['proud','cheeky','zen'])assert.match(lemon({wear:{Emociones:face}}),new RegExp('data-resting="'+face+'"'))
 })

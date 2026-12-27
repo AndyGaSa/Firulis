@@ -6,12 +6,19 @@ const items={
  stars:['Gafas','Estrellitas',7], beret:['Gorros','Boina',7],
  bow:['Cuello','Pajarita',5], scarf:['Cuello','Bufanda',7],
  flower:['Adornos','Flor',5], headphones:['Adornos','Auriculares',10],
+ petal:['Gafas','Gafas margarita',7], mushroom:['Gorros','Sombrero seta',8],
+ rainhat:['Gorros','Gorro de lluvia',7], leafbow:['Adornos','Lazo de hojita',5],
+ bandana:['Cuello','Pañuelo picnic',5], brooch:['Cuello','Broche lunar',5],
  beach:['Fondos','Costa',10],night:['Fondos','Noche estrellada',10],
  alcala:['Fondos','Alcalá de Henares',5],bcn:['Fondos','Barcelona',5],
  rio:['Fondos','Brasil · Río',5],tigre:['Fondos','Tigre · Argentina',5],
+ mongolia:['Fondos','Mongolia',5],kyoto:['Fondos','Japón · Kioto',5],
+ patagonia:['Fondos','Patagonia',5],cappadocia:['Fondos','Capadocia',5],
  love:['Emociones','Enamorado',5],happy:['Emociones','Risa',5],
  sleepy:['Emociones','Soñoliento',5], wink:['Emociones','Guiño',5],
- curious:['Emociones','Curioso',5], shy:['Emociones','Tímido',5]
+ curious:['Emociones','Curioso',5], shy:['Emociones','Tímido',5],
+ proud:['Emociones','Orgulloso',5], cheeky:['Emociones','Travieso',5],
+ zen:['Emociones','En calma',5]
 }
 function routinePoints(state,now=new Date()){
  const today=now.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
