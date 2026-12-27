@@ -2,3 +2,48 @@
 .level{padding:14px 5px 0;color:#554197}.level .line{margin-top:7px}.level i{background:linear-gradient(90deg,#8571dc,#cd8bcc)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#toast:not(:empty){bottom:auto;top:calc(14px + env(safe-area-inset-top));box-shadow:0 6px 26px #31244733}
 #toast{pointer-events:none}
 #googleLogin:not(:empty){margin:20px auto 0;display:grid;justify-items:center}
+.login{max-width:400px;margin:2vh auto}.login .logo{margin-bottom:22px}
+.welcome,.companion{display:flex;align-items:center;background:#e8e1ff;border-radius:24px;overflow:hidden;margin-bottom:22px}
+.welcome div,.info{flex:1;padding:16px 0 16px 18px}.welcome p{margin:6px 0;color:#514577}
+.welcome .lemon{width:48%}.lemon{display:block;width:100%;height:auto}
+#googleLogin:not(:empty){display:block;width:100%;margin:0 auto}
+.divider:not([hidden]){display:flex;align-items:center;gap:12px;margin:20px auto;color:#706b81;font-size:13px}
+.divider:before,.divider:after{content:"";flex:1;background:#dfdce6;height:1px}
+.login form{margin-top:0}.login input{border:1px solid #e1dee9;background:white;border-radius:15px;height:50px}
+.login .primary{border-radius:26px;height:50px}.privacy{text-align:center}.privacy a{color:#655c79}
+.pw{position:relative}.pw button{position:absolute;right:4px;top:3px;width:46px}.pw input{padding-right:52px}
+[aria-pressed=false] .slash{display:none}
+.companion{margin:0;position:relative;min-height:158px}.info{z-index:1;pointer-events:none;max-width:52%}.info h2{margin:5px 0;letter-spacing:-.7px}.info small{color:#493a76;font-size:13px}
+.portrait{position:absolute;right:0;top:0;width:59%;height:100%;padding:0;border-radius:0;background:none}
+.portrait .lemon,.welcome .lemon{mask-image:linear-gradient(90deg,transparent,#000 17%);height:100%}
+.store{pointer-events:auto;background:#544194;color:white;padding:10px 15px;border-radius:24px;font-size:14px;margin-top:8px}
+.scene{border-radius:22px;overflow:hidden;margin:0 auto 10px;max-width:300px}
+.cash{color:#845411;background:#fff0bf;border-radius:22px;padding:8px 12px;font-size:14px}
+.goods{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.goods button{padding:10px;font-size:15px}.goods small{font-size:12px;color:inherit;font-weight:400}.selection{margin:12px 0}
+.lemon .bob{animation:breathe 3s ease-in-out infinite}.lemon .blink{animation:blink 4s infinite}
+.lemon .puppy{animation:walk 7s ease-in-out infinite}.lemon .tail{transform-origin:15px 6px;animation:wag .28s infinite alternate}
+.lemon .wave{animation:wave 1.4s ease-in-out alternate infinite}
+.lemon.cheer .bob{animation:hop 1s ease-in-out 2}
+.lemon:is(.sad,.low) .bob{animation:sigh 5s infinite}.lemon:is(.sad,.low) .leaf{transform-origin:1px -49px;transform:rotate(42deg)}.lemon.low .bob{filter:saturate(.6)}
+@keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}
+@keyframes breathe{50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes sigh{0%,100%{transform:translateY(4px) rotate(-6deg)}50%{transform:translateY(1px) rotate(-3deg)}}
+@keyframes hop{35%{transform:translateY(-12px) rotate(5deg)}70%{transform:translateY(0) rotate(-3deg)}}
+@keyframes walk{0%,100%{transform:translateX(26px)}50%{transform:translate(-135px,4px)}}
+@keyframes wag{to{transform:rotate(-35deg)}}@keyframes wave{from{transform:skewY(-5deg)}to{transform:skewY(7deg) scaleX(.85)}}
+@media(prefers-reduced-motion:reduce){.lemon *{animation:none!important}}
+.tour{margin:auto auto calc(92px + env(safe-area-inset-bottom));box-shadow:0 10px 40px #35304c30;max-height:62dvh;padding-top:10px}
+.tour::backdrop{background:#211b3c28}.tour .line{margin:0 0 18px}.tour p,li{font-size:15px;line-height:1.55}.tour h2{margin-bottom:4px}
+.safari{display:flex;align-items:center;justify-content:space-around;color:#1262b5;margin:20px auto;background:#eef3fb;border-radius:20px;padding:12px}
+.safari strong{padding:9px 14px;border:2px solid #1262b5;border-radius:20px;background:white;box-shadow:0 0 0 5px #1262b51c}
+ol{padding-left:22px}li{margin:9px 0}
+.welcome{position:relative;min-height:145px}.welcome div{max-width:57%;z-index:1}.welcome h1{font-size:clamp(23px,6.6vw,29px)}
+.welcome .lemon{position:absolute;width:52%;right:0;bottom:0}
+.welcome .lemon,.portrait .lemon{height:auto;position:absolute;bottom:0;right:0;max-height:100%}
+.companion.beach{background:#a8e7f2}.companion.night{background:#40356e;color:white}.night .info small{color:white}.night .store{background:#fff1b7;color:#372850}
+input,textarea{font-size:16px}
+@media(max-width:365px){main{padding-left:13px;padding-right:13px}.info{padding-left:12px}.info h2{font-size:18px}.section h2{font-size:18px}.card{padding:10px}.welcome div{padding-left:12px}.welcome h1{font-size:21px}}
+.coin{color:#ffe27c}.section+.hero{margin-top:12px}.selection small{text-align:right}.section button[data-a*=Month],.section button[data-a=next],.section button[data-a=prev]{font-size:23px;min-width:30px}.section .row{gap:2px}.welcome p{max-width:145px}.login .welcome{margin-bottom:20px}
+.stepsCard{width:100%;text-align:left}.stepsCard small{font-weight:400}.stepsCard .plain{font-size:14px}
+#preview,.hairPhoto{width:100%;max-height:360px;object-fit:contain;background:#f0ecfc;border-radius:20px;margin-bottom:12px}
+#firstGoals input,#goals input{background:#f3f0fc}

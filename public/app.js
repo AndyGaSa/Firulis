@@ -39,12 +39,29 @@ async function api(url,body){
  if(!r.ok)throw Error(r.status===409?'Se actualizó en otro dispositivo. Vuelve a intentarlo.':url==='auth'?'Revisa el usuario y la contraseña.':'No se pudo guardar. Inténtalo otra vez.')
  return body?null:r.json()
 }
-async function load(){data=await api('state');if(!data){S=null;return}S=data.state;render()}
-async function save(){
- await api('state',{state:S,rev:data.rev});data.rev++;sheet.close();render();celebrate()
+async function load(){data=await api('state');if(!data){S=null;return}S=data.state;render();if(S.newAccount)goals(true)}
+async function save(item,photo){
+ const previous=S.pet
+ const pet=wallet(S,previous,item)
+ await api('state',{state:S,rev:data.rev,item,photo})
+ S.pet=pet
+ data.rev++
+ sheet.close()
+ render()
+ if(item)return shop()
+ celebrate(pet.peak-previous.peak)
 }
 function login(){
- root.innerHTML=logo+`<div class="login">${hero('<small>TU RUTINA PERSONAL</small><h2>Un día a la vez</h2><small>Tomas, movimiento y cuidados</small>')}<h1>${register?'Crear cuenta':'Bienvenida'}</h1><div id="googleLogin"></div><form id="auth">${field('Usuario','name','','text','autocomplete="username" minlength="2" pattern="[a-zA-Z0-9._\\-]+"')}${field('Contraseña · mínimo 10 caracteres','password','','password','minlength="10" autocomplete="'+(register?'new':'current')+'-password"')}<button class="primary full">${register?'Crear cuenta':'Entrar'}</button>${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form><p style="text-align:center"><a href="/privacy.html">Política de privacidad</a></p></div>`
+ root.innerHTML=`<div class="login">${logo}
+ <div class="welcome"><div><h1>${register?'Crear cuenta':'¡Hola!'}</h1><p>Un día a la vez con tu limón.</p></div>${lemon()}</div>
+ <div id="googleLogin"></div><div class="divider" hidden>o usa tu usuario</div>
+ <form id="auth">${field('Usuario','name','','text','autocomplete="username" autocapitalize="none" minlength="2" maxlength="40" pattern="[a-zA-Z0-9._\\-]+"')}
+ <label for="pw">Contraseña${register?' · mínimo 7 caracteres':''}</label>
+ <div class="pw"><input required type="password" id="pw" name="password" minlength="7" maxlength="200" autocomplete="${register?'new':'current'}-password">
+ <button type="button" class="plain" data-a="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.5"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
+ <button class="primary full">${register?'Crear cuenta':'Entrar'}</button>
+ ${btn('register',register?'Ya tengo cuenta':'Crear una cuenta','plain full')}</form>
+ <p class="privacy"><a href="/privacy.html">Política de privacidad</a></p></div>`
  showGoogle()
 }
 let googleReady
@@ -55,7 +72,7 @@ async function showGoogle(){
    if(!google)return false
    return new Promise((resolve,reject)=>{
     const script=document.createElement('script')
-    script.src='https://accounts.google.com/gsi/client'
+    script.src='https://accounts.google.com/gsi/client?hl=es'
     script.onerror=reject
     script.onload=()=>{
      window.google.accounts.id.initialize({client_id:google,callback:({credential})=>run(async()=>{
@@ -68,7 +85,8 @@ async function showGoogle(){
    })
   })
   if(await googleReady && container.isConnected){
-   window.google.accounts.id.renderButton(container,{theme:'outline',size:'large',text:'continue_with',locale:'es',width:Math.min(360,container.clientWidth)})
+   container.nextElementSibling.hidden=false
+   window.google.accounts.id.renderButton(container,{shape:'pill',theme:'outline',size:'large',text:'continue_with',locale:'es',width:Math.min(400,container.clientWidth)})
   }
  }catch{container.textContent='Google no está disponible. Puedes usar tu contraseña.'}
 
@@ -79,15 +97,13 @@ const planned=d=>S.meds.filter(m=>m.start<=d&&(!m.end||m.end>=d)&&m.week.include
 const card=(k,t,sub,action,c='')=>`<div class="card"><span class="icon ${c}">${icon(k)}</span><div class="grow"><b>${esc(t)}</b><small>${esc(sub)}</small></div>${action}</div>`
 const section=(t,a='')=>`<div class="row section"><h2>${t}</h2>${a}</div>`
 const toggle=(a,t,v)=>btn(a,(v?'✓ ':'＋ ')+t,'compact grow '+(v?'done':''))
-function score(){
- let points=0
- for(let i=0;i<28;i++){
-  const x=shift(today(),-i),d=day(x)
-  points+=Number(!!active(x))*2+Number(d.steps>=S.steps)+Number(!!d.skin)+Number(planned(x).some(m=>d.taken?.[m.id]))
- }
- return points
+function score(){return routinePoints(S)}
+function mood(){
+ const d=day(today()),loss=S.pet.peak-1-Math.floor(score()/10)
+ if(d.skin||active(today())||(S.steps>0&&d.steps>=S.steps)||planned(today()).some(m=>d.taken?.[m.id]))return 'cheer'
+ return loss>1?'low':loss?'sad':'calm'
 }
-function celebrate(){
+function celebrate(levels){
  const points=score(),gain=points-prior,up=Math.floor(points/10)>Math.floor(prior/10)
  const line=$('.level i')||$('.hero i')
  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -97,7 +113,7 @@ function celebrate(){
   frames.push({width:points%10*10+'%'})
   line.animate(frames,{duration:950,easing:'ease-in-out'})
  }
- message('✓ '+(up?'¡Nivel '+(1+Math.floor(points/10))+'!': 'Guardado')+(gain>0?'  +'+gain+(gain===1?' punto':' puntos'):''))
+ message(levels>0?'¡Nivel '+S.pet.peak+'!  +'+levels*10+' monedas':'✓ '+(up?'¡Nivel '+(1+Math.floor(points/10))+'!': 'Guardado')+(gain>0?'  +'+gain+(gain===1?' punto':' puntos'):''))
  if(animate)$('#toast').animate([{transform:'translateX(-50%) scale(.6)',opacity:0},{transform:'translateX(-50%) scale(1.09)',offset:.7},{transform:'translateX(-50%) scale(1)'}],380)
 }
 function render(){
@@ -105,29 +121,36 @@ function render(){
  const n=w.filter(active).length,month=date.slice(0,7),hair=S.hair[month]
  const names=['Hoy','Actividad','Pelo','Rutina']
  let html=`<header class="row">${logo}<div>${btn('alerts',icon('bell')+'<span class="sr">Avisos</span>') }${btn('account',icon('user')+'<span class="sr">Cuenta</span>')}</div></header>`
- if(tab<3)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹')+btn('today','Hoy')+btn('next','›'))+`<div class="week">${w.map((x,i)=>btn('date:'+x,'<small>'+'LMXJVSD'[i]+'</small>'+Number(x.slice(-2)),date===x?'active':'')).join('')}</div>`
- const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>`+card('Actividad',(d.steps||0).toLocaleString('es')+' pasos','Meta diaria · '+S.steps,btn('steps','Anotar'),'mint')
+ if(tab<2)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹<span class="sr">Semana anterior</span>')+btn('today','Hoy')+btn('next','›<span class="sr">Semana siguiente</span>'))+`<div class="week">${w.map((x,i)=>btn('date:'+x,'<small>'+'LMXJVSD'[i]+'</small>'+Number(x.slice(-2)),date===x?'active':'')).join('')}</div>`
+ const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>`+btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span><span class="plain">Anotar ›</span>`,'card stepsCard')
  if(tab===0){
- html+=hero(`<small>TOMAS DEL DÍA</small><h2>${list.length?count+' de '+list.length:'Tu primera toma'}</h2>${list.length?'<small>'+(count===list.length?'Todo registrado':(list.length-count)+' pendientes')+'</small>'+bar(count/list.length):btn('add','＋ Añadir','primary')}`)
- const pts=score()
- html+='<div class="level"><div class="row"><b>✦ Nivel '+(1+Math.floor(pts/10))+'</b><small>'+pts%10+' / 10 para subir</small></div>'+bar(pts%10/10)+'</div>'
+ const pts=score(),feeling=mood()
+ html+=`<section class="companion ${S.pet.wear.Fondos||''}"><div class="info"><small>${stage(S.pet.peak)} · Nivel ${1+Math.floor(pts/10)}</small>
+ <h2>${{low:'¿Un mimo?',sad:'Te echo de menos',calm:'¡Hola!',cheer:'¡Qué alegría!'}[feeling]}</h2>
+ <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
+ ${btn('shop','Tienda · <span class="coin">●</span> '+S.pet.coins,'store')}</div>
+ ${btn('shop',lemon(S.pet,feeling),'portrait')}</section>
+ <div class="level"><div class="row"><b>✦ Nivel ${1+Math.floor(pts/10)}</b><small>${pts%10} / 10 para subir</small></div>${bar(pts%10/10)}</div>`
  html+=section('Mis tomas',btn('add','＋ Añadir'))
  html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')))).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
- html+=card('Pelo','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach')+section('Movimiento',btn('tab:1',n+' de '+S.goal+' días ›'))+activity+card('Pelo','Mi pelo',hair?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach')
+ html+=card('Pelo','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach')
  }
  if(tab===1){
  const points=score()
- html+=hero(`<small>ÚLTIMOS 28 DÍAS</small><h2>Nivel ${1+Math.floor(points/10)}</h2><small>${points} puntos · faltan ${10-points%10}</small>${bar(points%10/10)}`)+section('Esta semana',btn('goals','Editar metas'))+`<b>${n} de ${S.goal} días de ejercicio</b>${bar(n/S.goal)}<p>Clase o ejercicio suma 2 puntos por día. Pasos, skincare y registrar una toma pautada suman 1 punto cada uno como máximo al día. Al salir del periodo de 28 días, los puntos caducan y tu nivel puede bajar.</p>`+activity+section('Registro semanal')+w.map(x=>card('Actividad',fmt(x),[day(x).clase?'Clase':'',day(x).sport?'Ejercicio':'',(day(x).steps||0)+' pasos'].filter(Boolean).join(' · '),btn('date:'+x,'Ver'),'mint')).join('')
+ html+=hero(`<small>ÚLTIMOS 28 DÍAS</small><h2>Nivel ${1+Math.floor(points/10)}</h2><small>${points} puntos · faltan ${10-points%10}</small>${bar(points%10/10)}`)+section('Esta semana',btn('goals','Editar metas'))+`<b>${S.goal?n+' de '+S.goal+' días de ejercicio':n+' días de ejercicio'}</b>${S.goal?bar(n/S.goal):''}<p>Clase o ejercicio suma 2 puntos por día. Pasos, skincare y registrar una toma pautada suman 1 punto cada uno como máximo al día. Al salir del periodo de 28 días, los puntos caducan y tu nivel puede bajar.</p>`+activity+section('Registro semanal')+w.map(x=>card('Actividad',fmt(x),[day(x).clase?'Clase':'',day(x).sport?'Ejercicio':'',(day(x).steps||0)+' pasos'].filter(Boolean).join(' · '),btn('date:'+x,'Ver'),'mint')).join('')
  }
  if(tab===2){
+ const monthLabel=x=>dt(x+'-01').toLocaleDateString('es',{month:'long',year:'numeric',timeZone:'UTC'})
+ html+=section('Mi pelo',btn('prevMonth','‹<span class="sr">Mes anterior</span>')+btn('today','Este mes')+btn('nextMonth','›<span class="sr">Mes siguiente</span>'))
  const months=Object.keys(S.hair).sort().reverse()
- html+=hero(`<small>${month}</small><h2>${hair?hair.cm+' cm':'Mi pelo'}</h2>${btn('hair',hair?'Editar medida':'＋ Medir','primary')}`)+'<p>Mide desde el mismo punto cada mes, con el pelo en condiciones similares.</p>'+section('Evolución')+months.map((x,i)=>{
- const v=S.hair[x],prev=S.hair[months[i+1]],delta=prev?(v.cm-prev.cm).toFixed(1):null
- return card('Pelo',x+' · '+v.cm+' cm',(delta?(delta>0?'+':'')+delta+' cm · ':'')+v.note,btn('month:'+x,'Editar'),'peach')
+ html+=hero(`<small>${monthLabel(month)}</small><h2>${hair?.cm!=null?hair.cm+' cm':'Sin medida'}</h2>${btn('hair',hair?'Editar':'＋ Registrar','primary')}`)+section(S.hairGoal?'Meta · '+Number(S.hairGoal)+' cm':'Objetivo de longitud',btn('goals',S.hairGoal?'Editar':'Definir'))+(hair?.cm&&S.hairGoal?bar(hair.cm/S.hairGoal):'')+'<p>Mide desde el mismo punto cada mes, con el pelo en condiciones similares.</p>'+section('Evolución')+(months.length?'':card('Pelo','Tu primera medida','Guarda la longitud de este mes para comparar el crecimiento.',btn('hair','Medir'),'peach'))+months.map((x,i)=>{
+ const v=S.hair[x],prev=S.hair[months[i+1]],delta=prev?.cm!=null&&v.cm!=null?(v.cm-prev.cm).toFixed(1):null
+ return card('Pelo',monthLabel(x)+(v.cm==null?'':' · '+v.cm+' cm'),(delta?(delta>0?'+':'')+delta+' cm · ':'')+v.note,btn('month:'+x,'Editar'),'peach')+(v.photo?`<img loading="lazy" class="hairPhoto" src="/photo/${esc(x)}" alt="Seguimiento de ${monthLabel(x)}">`:'')
  }).join('')
  }
- if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),btn('edit:'+m.id,'Editar'))).join('')+btn('alerts','Gestionar avisos','full')
+ if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+(S.meds.length?'':hero('<small>PARA EMPEZAR</small><h2>Tu primera toma</h2>'+btn('add','＋ Añadir','primary'))+card('bell','Avisos en el móvil','Elige la hora en cada toma y activa la campana.','','mint'))+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),btn('edit:'+m.id,'Editar'))).join('')+btn('alerts','Gestionar avisos','full')
  root.innerHTML=html+'<nav>'+names.map((k,i)=>btn('tab:'+i,icon(k)+k,i===tab?'current':'')).join('')+'</nav>'
+ document.querySelector('[data-a="nextMonth"]')?.toggleAttribute('disabled',month>=today().slice(0,7))
  document.querySelectorAll('[data-a^="date:"]').forEach(b=>b.disabled=b.dataset.a.slice(5)>today())
  document.querySelector('[data-a="next"]')?.toggleAttribute('disabled',shift(w[0],7)>today())
 }
@@ -155,10 +178,29 @@ async function alerts(on){
 async function click(a,id){
  const d=()=>S.days[date]??={}, m=S?.meds.find(x=>x.id===id)
  switch(a){
+ case 'tour':return tour(+id)
+ case 'finish':return finishTour(true)
+ case 'skip':return finishTour(false)
+ case 'install':return installGuide()
+ case 'eye':{
+ const input=$('#pw'),button=$('[data-a=eye]'),show=input.type==='password'
+ input.type=show?'text':'password'
+ button.setAttribute('aria-pressed',String(show))
+ button.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña')
+ return}
+ case 'shop':return shop()
+ case 'try':return shop(id)
+ case 'equip':return save(id)
  case 'register':register=!register;return login()
- case 'close':return sheet.close()
- case 'tab':tab=+id;if(!tab)date=today();break
+ case 'close':return $('#firstGoals')?tour(0):sheet.close()
+ case 'tab':if(tab===2||id==='0')date=today();tab=+id;break
  case 'today':date=today();break
+ case 'prevMonth':case 'nextMonth':{
+  const x=dt(date.slice(0,7)+'-01')
+  x.setUTCMonth(x.getUTCMonth()+(a==='prevMonth'?-1:1))
+  const next=x.toISOString().slice(0,10)
+  if(next<=today())date=next
+  break}
  case 'prev':date=shift(date,-7);break
  case 'next':date=shift(date,7)>today()?today():shift(date,7);break
  case 'date':date=id;break
@@ -173,12 +215,10 @@ async function click(a,id){
  else log[id]=date===today()?new Date().toLocaleTimeString('es',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}):'sin hora'
  return save()}
  case 'skin':case 'clase':case 'sport':d()[a]=!d()[a];return save()
- case 'goals':return modal('Mis metas',field('Pasos diarios','steps',S.steps,'number','min="1" max="200000"')+field('Días de ejercicio por semana','goal',S.goal,'number','min="1" max="7"'),'goals')
- case 'steps':return modal('Pasos · '+fmt(date),field('Total del día','steps',day(date).steps,'number','min="0" max="200000" inputmode="numeric"'),'steps')
- case 'hair':{
- const h=S.hair[date.slice(0,7)]
- return modal('Pelo · '+date.slice(0,7),field('Longitud en cm','cm',h?.cm,'number','min="0" max="500" step="0.1" inputmode="decimal"')+`<label>Notas opcionales<textarea name="note" maxlength="300">${esc(h?.note)}</textarea></label>`,'hair')}
- case 'account':return modal(esc(data.name),'<p>Hora de Madrid · Pasos manuales</p>'+btn('logout','Cerrar sesión','full'))
+ case 'goals':return goals()
+ case 'steps':return stepForm()
+ case 'hair':return hairForm()
+ case 'account':return modal(esc(data.name),'<p>Firulis 1.0 · Hora de Madrid · Pasos manuales</p>'+btn('goals','Mis metas','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
  case 'logout':await api('logout',{});return location.reload()
  case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Firulis en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
  case 'on':case 'off':return alerts(a==='on')
@@ -196,9 +236,22 @@ async function submit(form){
  if(editing)Object.assign(S.meds.find(m=>m.id===editing),med)
  else S.meds.push(med)
  break}
- case 'hair':S.hair[month]={cm:+obj.cm,note:obj.note};break
- case 'goals':S.steps=+obj.steps;S.goal=+obj.goal;break
- case 'steps':(S.days[date]??={}).steps=+obj.steps;break
+ case 'hair':return saveHair(form,obj,month)
+ case 'firstGoals':case 'goals':
+  S.steps=+obj.steps||null
+  S.goal=+obj.goal||null
+  S.hairGoal=+obj.hairGoal||null
+  if(form.id==='firstGoals'){
+   await api('state',{state:S,rev:data.rev})
+   data.rev++
+   return tour(0)
+  }
+  break
+ case 'steps':
+  S.steps=+obj.target||null
+  if(obj.steps==='')delete (S.days[date]??={}).steps
+  else (S.days[date]??={}).steps=+obj.steps
+  break
  default:return
  }
  await save()
@@ -209,9 +262,13 @@ async function run(fn){
  const before=JSON.stringify(S)
  try{if(S)prior=score();await fn()}catch(e){
  if(before)S=data.state=JSON.parse(before)
- if(e.message.startsWith('Se actualizó')){sheet.close();await load()}
+ if(e.message.startsWith('Se actualizó')){sheet.classList.remove('tour');sheet.close();await load()}
  message(e.message)
  }finally{busy=false}
+}
+sheet.oncancel=e=>{
+ if($('#firstGoals')){e.preventDefault();return tour(0)}
+ if(sheet.classList.contains('tour')){e.preventDefault();run(()=>finishTour(false))}
 }
 document.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a)run(()=>click(...a.split(':')))}
 document.onsubmit=e=>{e.preventDefault();run(()=>submit(e.target))}

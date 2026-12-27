@@ -19,13 +19,18 @@ test('Public registration, password login and isolated Google accounts',async t=
   return response.headers.get('set-cookie').split(';')[0]
  }
  assert.equal((await (await request('/healthz')).json()).ok,true)
- const auth={name:'test',password:'long-test-password'}
+ const auth={name:'test',password:'abcdef7'}
+ assert.equal((await request('/auth',{...auth,password:'abcdef',register:true})).status,400)
  const local=await session('/auth',{...auth,register:true})
  assert.equal((await request('/auth',{...auth,register:true})).status,422)
  assert.equal((await request('/auth',{...auth,password:'wrong-password'})).status,403)
  assert.equal((await request('/state')).status,401)
  const data=await (await request('/state',undefined,local)).json()
+ assert.equal(data.state.newAccount,true)
+ assert.equal(data.state.steps,null)
  data.state.goal=6
+ data.state.hair['2026-01']={cm:25}
+ data.photo={month:'2026-01',jpeg:Buffer.from([255,216,255,217]).toString('base64')}
  assert.equal((await request('/state',data,local)).status,200)
  const returning=await session('/auth',auth)
  assert.equal((await (await request('/state',undefined,returning)).json()).state.goal,6)
@@ -37,7 +42,33 @@ test('Public registration, password login and isolated Google accounts',async t=
  assert.equal((await request('/auth/google',{credential:'unverified'})).status,403)
  const google=await session('/auth/google',{credential:'verified'})
  const profile=await (await request('/state',undefined,google)).json()
- assert.equal(profile.state.goal,3)
+ assert.equal(profile.state.goal,null)
+ assert.equal((await request('/photo/2026-01',undefined,google)).status,404)
+ assert.equal((await request('/photo/2026-01')).status,401)
+ assert.equal((await request('/photo/2026-01',undefined,returning)).status,200)
+ data.photo.jpeg=null
+ assert.equal((await request('/state',data,local)).status,409)
+ data.rev++
+ assert.equal((await request('/state',data,local)).status,200)
+ assert.equal((await request('/photo/2026-01',undefined,returning)).status,404)
  assert.equal(profile.name,'Cuenta de Google')
  assert.equal((await request('/auth',{...auth,name:'google:123',register:true})).status,400)
+})
+
+test('Level rewards persist and cannot be farmed by undoing a habit',()=>{
+ const {wallet}=require('./public/game')
+ const state={days:{},meds:[],steps:8000}
+ for(let i=0;i<5;i++){
+  const key=new Date(Date.now()-86400000*i).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+  state.days[key]={sport:true}
+ }
+ const first=wallet(state)
+ assert.equal(first.coins,10)
+ const bought=wallet(state,first,'marlon')
+ assert.equal(bought.coins,0)
+ assert.equal(bought.wear.Amigos,'marlon')
+ assert.throws(()=>wallet(state,bought,'flag'))
+ const lower=wallet({...state,days:{}},bought)
+ assert.deepEqual(wallet(state,lower),bought)
+ assert.deepEqual(wallet(state,bought,'marlon').wear,{})
 })

@@ -35,3 +35,11 @@ Configura GOOGLE_CLIENT_ID en el entorno del contenedor y recréalo. Usa solo el
 El receptor del webhook se gestiona fuera del contenedor de la aplicación. Configura en GitHub un evento push en JSON con HTTPS y secreto. El receptor debe validar X-Hub-Signature-256 sobre el cuerpo original antes de procesarlo, comprobar repositorio, evento y refs/heads/main, ignorar eliminaciones y duplicados y serializar despliegues. Comprueba que after sigue siendo el HEAD remoto de main. Nunca ejecutes texto del evento como comando.
 
 Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye la imagen desde ese commit. Pasa el SHA completo como APP_REVISION, conserva el volumen de SQLite, la configuración privada y la red del proxy. GET /healthz responde con ok y revision. Verifica ambos tras desplegar y vuelve a la imagen anterior si falla la comprobación. El secreto del webhook pertenece únicamente al receptor.
+
+## Firulis 1.0
+
+Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación.
+
+El limón crece al alcanzar los niveles 3 y 6. Cada máximo nuevo concede 10 monedas para artículos virtuales. Al perder nivel se entristece y un cuidado de hoy lo anima. El inventario y la etapa alcanzada se conservan.
+
+En Pelo se puede guardar una foto al mes, con o sin longitud. El navegador genera una copia JPEG de hasta 1080 píxeles en el lado mayor. Las fotos se guardan en la misma base SQLite, separadas por cuenta. Borrar una foto del registro activo no elimina copias de seguridad antiguas. Protege y limita la retención de los backups. Los datos se almacenan sin cifrado de aplicación.

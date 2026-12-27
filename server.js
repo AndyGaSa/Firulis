@@ -1,4 +1,5 @@
 process.env.TZ='Europe/Madrid'
+const {wallet}=require('./public/game')
 const {schedule,notification,interval}=require('./schedule')
 const express=require('express'), crypto=require('node:crypto'), push=require('web-push')
 const {DatabaseSync}=require('node:sqlite')
@@ -6,10 +7,11 @@ const app=express(), db=new DatabaseSync(process.env.DB||'firulis.db')
 const {OAuth2Client}=require('google-auth-library')
 const googleId=process.env.GOOGLE_CLIENT_ID
 const googleClient=new OAuth2Client(googleId)
-const initialState=()=>JSON.stringify({meds:[],days:{},hair:{},steps:8000,goal:3})
+const initialState=()=>JSON.stringify({newAccount:true,meds:[],days:{},hair:{},steps:null,goal:null,hairGoal:null})
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash TEXT,state TEXT,rev INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,name TEXT,expires INTEGER,sub TEXT);
 CREATE TABLE IF NOT EXISTS config(keys TEXT);
+CREATE TABLE IF NOT EXISTS photos(name TEXT,month TEXT,image BLOB NOT NULL,PRIMARY KEY(name,month));
 CREATE TABLE IF NOT EXISTS sent(id TEXT PRIMARY KEY, at INTEGER)`)
 const sql=q=>db.prepare(q)
 let keys=sql('SELECT * FROM config').get()
@@ -26,7 +28,7 @@ app.use('/auth',require('express-rate-limit').rateLimit({windowMs:60000,limit:20
 const hash=(p,s)=>crypto.scryptSync(p,s,64)
 app.post('/auth',(req,res)=>{
  const {name,password,register}=req.body||{}
- if(typeof name!=='string'||!/^[-\w.]{2,40}$/.test(name)||typeof password!=='string'||password.length<10||password.length>200)return res.sendStatus(400)
+ if(typeof name!=='string'||!/^[-\w.]{2,40}$/.test(name)||typeof password!=='string'||password.length<7||password.length>200)return res.sendStatus(400)
  const user=sql('SELECT * FROM users WHERE name=?').get(name)
  if(register){
   if(user)return res.sendStatus(422)
@@ -69,17 +71,47 @@ app.use((req,res,next)=>{
 })
 app.get('/state',(req,res)=>{
  const {state,name,rev,sub}=req.user
- res.json({state:JSON.parse(state),name:name.startsWith("google:")?"Cuenta de Google":name,rev,publicKey,alerts:!!sub})
+ const parsed=JSON.parse(state)
+ parsed.pet=wallet(parsed,parsed.pet)
+ res.json({state:parsed,name:name.startsWith("google:")?"Cuenta de Google":name,rev,publicKey,alerts:!!sub})
 })
 app.post('/logout',(req,res)=>{
  sql('DELETE FROM sessions WHERE id=?').run(req.sid)
  res.clearCookie('firulis',{secure:true,sameSite:'strict'}).sendStatus(200)
 })
+app.get('/photo/:month',(req,res)=>{
+ const row=sql('SELECT image FROM photos WHERE name=? AND month=?').get(req.user.name,req.params.month)
+ if(!row)return res.sendStatus(404)
+ res.set('X-Content-Type-Options','nosniff').type('image/jpeg').send(Buffer.from(row.image))
+})
 app.post('/state',(req,res)=>{
  const {state,rev}=req.body
  if(!Array.isArray(state?.meds)||!state.days||!state.hair||state.meds.some(m=>!m||typeof m.name!=='string'||typeof m.dose!=='string'||typeof m.id!=='string'||typeof m.start!=='string'||typeof m.time!=='string'||(m.end!=null&&typeof m.end!=='string')||!/^\d\d:\d\d$/.test(m.time)||!Array.isArray(m.week)))return res.sendStatus(400)
+ const old=JSON.parse(req.user.state)
+ if(rev!==req.user.rev)return res.sendStatus(409)
+ try{state.pet=wallet(state,wallet(old,old.pet),req.body.item)}
+ catch{return res.sendStatus(400)}
+ const {photo}=req.body
+ let bytes
+ if(photo){
+  if(!/^\d{4}-(0[1-9]|1[012])$/.test(photo.month)||!state.hair[photo.month])return res.sendStatus(400)
+  if(photo.jpeg!==null){
+   if(typeof photo.jpeg!=='string')return res.sendStatus(400)
+   bytes=Buffer.from(photo.jpeg,'base64')
+   if(bytes.length<4||bytes.length>480000||bytes.readUInt16BE(0)!==0xffd8||bytes.readUInt16BE(bytes.length-2)!==0xffd9)return res.sendStatus(400)
+  }
+  state.hair[photo.month].photo=!!bytes
+ }
+ db.exec('BEGIN IMMEDIATE')
+ try{
+  const result=sql('UPDATE users SET state=?,rev=rev+1 WHERE name=? AND rev=?').run(JSON.stringify(state),req.user.name,rev)
+  if(!result.changes){db.exec('ROLLBACK');return res.sendStatus(409)}
+  if(bytes)sql('INSERT OR REPLACE INTO photos VALUES(?,?,?)').run(req.user.name,photo.month,bytes)
+  else if(photo)sql('DELETE FROM photos WHERE name=? AND month=?').run(req.user.name,photo.month)
+  db.exec('COMMIT')
+ }catch(error){db.exec('ROLLBACK');throw error}
  res.once('finish',()=>tick())
- res.sendStatus(sql('UPDATE users SET state=?,rev=rev+1 WHERE name=? AND rev=?').run(JSON.stringify(state),req.user.name,rev).changes?200:409)
+ res.sendStatus(200)
 })
 const send=(sub,payload={title:'Firulis',body:'Avisos activados. Esta es una prueba.'})=>
  push.sendNotification(sub,JSON.stringify(payload),{TTL:300,timeout:10000})
