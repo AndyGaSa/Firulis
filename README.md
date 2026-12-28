@@ -36,6 +36,10 @@ El receptor del webhook se gestiona fuera del contenedor de la aplicación. Conf
 
 Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye la imagen desde ese commit. Pasa el SHA completo como APP_REVISION, conserva el volumen de SQLite, la configuración privada y la red del proxy. GET /healthz responde con ok y revision. Verifica ambos tras desplegar y vuelve a la imagen anterior si falla la comprobación. El secreto del webhook pertenece únicamente al receptor.
 
+## Desarrollo con Bun
+
+El runtime y el despliegue siguen en Node 24 (`npm ci`, `npm test`, imagen y volumen sin cambios): el receptor del webhook prueba el commit con Node y el servidor usa `node:sqlite`. Para desarrollo local, sin dependencias nuevas, con versiones fijadas vía `bunx`: `bun run test:bun` (mismos 39 tests con Bun), `bun run lint` (oxlint), `bun run check` (oxlint + tests Bun) y `bun run fmt` / `bun run fmt:check` (oxfmt). El código actual no está formateado con oxfmt, así que `fmt:check` falla hasta que se ejecute `fmt` en un cambio dedicado; no formatear de paso en cambios de producción.
+
 ## Gajito a gajito 1.0
 
 Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación. El lápiz superior permite editar cualquier registro desde las cuatro pestañas. Toca el contenido de una tarjeta para editarla; los botones de registro son independientes. La hora real de una toma se puede corregir sin cambiar su pauta ni sus avisos.
