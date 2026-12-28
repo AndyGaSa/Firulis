@@ -38,7 +38,17 @@ Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye
 
 ## Desarrollo con Bun
 
-El runtime y el despliegue siguen en Node 24 (`npm ci`, `npm test`, imagen y volumen sin cambios): el receptor del webhook prueba el commit con Node y el servidor usa `node:sqlite`. Para desarrollo local, sin dependencias nuevas, con versiones fijadas vía `bunx`: `bun run test:bun` (misma suite con Bun), `bun run lint` (oxlint), `bun run check` (oxlint + tests Bun) y `bun run fmt` / `bun run fmt:check` (oxfmt). El código actual no está formateado con oxfmt, así que `fmt:check` falla hasta que se ejecute `fmt` en un cambio dedicado; no formatear de paso en cambios de producción.
+Probado con Bun 1.5.0. Instala las dependencias con `bun install --frozen-lockfile`. Oxlint y Oxfmt están fijados como dependencias de desarrollo.
+
+| Comando | Función |
+| --- | --- |
+| `bun test` | Ejecuta la suite con SQLite en memoria y servidores locales. |
+| `bun run lint` | Comprueba referencias, sintaxis y avisos. Analiza juntos los scripts clásicos en el orden de index.html. |
+| `bun run fmt` | Aplica el formato a JavaScript y CSS. |
+| `bun run fmt:check` | Comprueba el formato sin escribir archivos. |
+| `bun run check` | Ejecuta lint, comprueba el formato y corre la suite con Bun. |
+
+Antes de publicar, ejecuta también `npm ci && npm test` con Node 24, como hace el webhook. Producción usa Node 24 y `node:sqlite`. La imagen excluye herramientas de desarrollo. Al cambiar dependencias, actualiza y verifica tanto `package-lock.json` como `bun.lock` con instalaciones limpias.
 
 ## Gajito a gajito 2.0
 
