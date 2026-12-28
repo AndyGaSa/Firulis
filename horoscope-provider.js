@@ -53,18 +53,25 @@ function uniqueHeadlines(input){
  return headlines
 }
 function makeProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>{},reserve=()=>true}={}){
- let cached,pending,retryAfter=0,attemptDay
+ let current
  const request=requestJson(fetcher)
  function validCached(value,date){return value?.date===date&&value.source===SOURCE&&value.headlines&&typeof value.headlines==='object'}
  const status=(date,headlines={})=>({date,headlines,source:SOURCE,available:Object.keys(headlines).length>0,complete:keys.every(key=>headlines[key])})
  return async function daily(){
   const time=now(),date=time.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
-  if(cached?.date!==date){const stored=read(date);cached=validCached(stored,date)?status(date,uniqueHeadlines(stored.headlines)):status(date)}
+  if(current?.date!==date){
+   const stored=read(date)
+   current={date,cached:validCached(stored,date)?status(date,uniqueHeadlines(stored.headlines)):status(date),retryAfter:0}
+  }
+  // An old request can finish after Madrid midnight. It must not publish
+  // over the new day's cache or clear its in-flight request.
+  const slot=current
+  let cached=slot.cached
   if(cached.complete)return cached
-  if(pending)return pending
-  if(attemptDay===date&&+time<retryAfter)return cached
-  attemptDay=date;retryAfter=+time+15*60*1000
-  pending=(async()=>{
+  if(slot.pending)return slot.pending
+  if(+time<slot.retryAfter)return cached
+  slot.retryAfter=+time+15*60*1000
+  slot.pending=(async()=>{
    try{
     const payload=await request(API)
     if(!cached.available&&/^\d{4}-\d{2}-\d{2}$/.test(payload?.date)&&payload.date<date){
@@ -83,12 +90,13 @@ function makeProvider({fetcher=fetch,now=()=>new Date(),read=()=>null,write=()=>
      const seen=new Set(Object.values(headlines).map(titleKey))
      for(const [key,title] of result)if(title&&!seen.has(titleKey(title))){headlines[key]=title;seen.add(titleKey(title))}
     }
-    cached=status(date,headlines);write(cached)
+    cached=status(date,headlines)
+    if(current===slot)write(cached)
     return cached
    }catch{return cached}
-   finally{pending=null}
+   finally{slot.cached=cached;slot.pending=null}
   })()
-  return pending
+  return slot.pending
  }
 }
 const detailLabels=[

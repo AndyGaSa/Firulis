@@ -116,3 +116,18 @@ function dirtLevel(state,today){
  return state.joined||Object.keys(state.days).length?3:0
 }
 if(typeof module!=='undefined')module.exports.dirtLevel=dirtLevel
+
+// A Shortcut may advance the revision while a form is open. Only rebase
+// when today's imported steps are the sole change outside wallet progress.
+function mergeHealthSteps(base,draft,remote,key){
+ const incoming=remote.days[key]
+ if(!incoming?.fromHealth||!Number.isSafeInteger(incoming.steps))return null
+ const before=base.days[key]||{},local=draft.days[key]||{}
+ if(before.steps!==local.steps||before.fromHealth!==local.fromHealth)return null
+ if(before.steps===incoming.steps&&before.fromHealth===incoming.fromHealth)return null
+ const imported={steps:incoming.steps,fromHealth:true}
+ const expected={...base,days:{...base.days,[key]:{...before,...imported}},pet:remote.pet}
+ if(JSON.stringify(expected)!==JSON.stringify(remote))return null
+ return {...draft,days:{...draft.days,[key]:{...local,...imported}},pet:remote.pet}
+}
+if(typeof module!=='undefined')module.exports.mergeHealthSteps=mergeHealthSteps

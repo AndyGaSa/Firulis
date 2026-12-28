@@ -1,6 +1,6 @@
 # Gajito a gajito
 
-Agenda móvil privada inspirada en los flujos de registro de Apple Salud y los objetivos de Fitness. Horarios en Europe/Madrid. Pasos manuales. Las tomas se repiten los días seleccionados, con inicio y fin opcional. Para cambios de pauta, finaliza la anterior y crea otra para conservar el histórico.
+Agenda móvil privada inspirada en los flujos de registro de Apple Salud y los objetivos de Fitness. Horarios en Europe/Madrid. Pasos manuales o sincronizados mediante Atajos. Las tomas se repiten los días seleccionados, con inicio y fin opcional. Para cambios de pauta, finaliza la anterior y crea otra para conservar el histórico.
 
 ## Instalación
 
@@ -10,7 +10,7 @@ El registro está abierto. Cada usuario tiene su propia agenda. Elimina la antig
 
 ## iPhone
 
-En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el icono, crea tu cuenta y activa la campana. Comprueba el aviso de prueba. En cada entrada de Rutina selecciona Aviso y verifica la recepción con pantalla bloqueada. Requiere salida HTTPS a Web Push. El servidor comprueba horarios cada 20 segundos y omite tomas ya registradas. Sin recuperación de avisos perdidos. Usa una alarma de respaldo. Gajito a gajito no recomienda pautas ni verifica dosis. La PWA recibe la revisión publicada por un canal de eventos mientras está en primer plano, comprueba al volver a abrirse y usa consultas cada 5 segundos como respaldo. Desde Cuenta también se puede solicitar una actualización manual. Si hay una actualización, espera a que se cierre o guarde cualquier formulario y recarga conservando la pantalla seleccionada. No necesita reinstalarse. Las versiones anteriores a esta función requieren una reapertura inicial.
+En iOS 16.4+ abre Safari, Compartir, Añadir a pantalla de inicio. Abre desde el icono, crea tu cuenta y activa la campana. Comprueba el aviso de prueba. En cada entrada de Rutina selecciona Aviso y verifica la recepción con pantalla bloqueada. Requiere salida HTTPS a Web Push. El servidor programa la próxima toma y omite las ya registradas. Sin recuperación de avisos perdidos. Usa una alarma de respaldo. Gajito a gajito no recomienda pautas ni verifica dosis. La PWA recibe la revisión publicada por un canal de eventos mientras está en primer plano, comprueba al volver a abrirse y comprueba la versión cada 30 segundos si el canal de eventos no está abierto. Desde Cuenta también se puede solicitar una actualización manual. Si hay una actualización, espera a que se cierre o guarde cualquier formulario y recarga conservando la pantalla seleccionada. No necesita reinstalarse. Las versiones anteriores a esta función requieren una reapertura inicial.
 
 ## Puntos
 

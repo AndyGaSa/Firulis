@@ -234,3 +234,40 @@ test('Weekly steps distinguish missing data from zero and exclude future and out
  assert.deepEqual(weeklySteps(week,days,week[1],8000),{total:0,scale:8000,goals:0})
  assert.deepEqual(weeklySteps(week,days,week[4],8000),{total:17400,scale:9400,goals:2})
 })
+
+test('A Shortcut update can coexist with a dose, but never overrides a manual edit',()=>{
+ const {mergeHealthSteps}=require('./public/game')
+ const key='2026-12-28'
+ const base={days:{},meds:[],pet:{peak:1}}
+ const draft={...base,days:{[key]:{taken:{dose:'08:15'}}}}
+ const remote={...base,days:{[key]:{steps:8000,fromHealth:true}},pet:{peak:2}}
+ const result=mergeHealthSteps(base,draft,remote,key)
+ assert.deepEqual(result.days[key],{taken:{dose:'08:15'},steps:8000,fromHealth:true})
+ assert.equal(result.pet.peak,2)
+ assert.equal(draft.days[key].steps,undefined)
+ assert.equal(mergeHealthSteps(base,{...draft,days:{[key]:{steps:0}}},remote,key),null)
+ assert.equal(mergeHealthSteps(base,draft,{...remote,meds:[{id:'dose'}]},key),null)
+ assert.equal(mergeHealthSteps(base,draft,remote,'2026-12-29'),null)
+})
+
+test('A delayed request from before Madrid midnight cannot replace the new forecast',async()=>{
+ const {makeProvider,names}=require('./horoscope-provider')
+ let now=new Date('2026-07-14T21:59:59Z'),release,calls=0
+ const writes=[]
+ const provider=makeProvider({now:()=>now,write:x=>writes.push(x.date),fetcher:async url=>{
+  if(url.includes('api.cosmyday.com')){
+   const date=++calls===1?'2026-07-14':'2026-07-15'
+   if(calls===1)await new Promise(resolve=>{release=resolve})
+   return {ok:true,json:async()=>({date,horoscopes:Object.fromEntries(names.map(sign=>[sign,{content:'Overview: Be gentle with yourself today, '+sign+'.'}]))})}
+  }
+  return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'Hoy '+new URL(url).searchParams.get('q')}})}
+ }})
+ const old=provider()
+ now=new Date('2026-07-14T22:00:01Z')
+ const fresh=provider()
+ release()
+ assert.equal((await fresh).date,'2026-07-15')
+ assert.equal((await old).date,'2026-07-14')
+ assert.equal((await provider()).date,'2026-07-15')
+ assert.deepEqual(writes,['2026-07-15'])
+})

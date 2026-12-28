@@ -45,19 +45,54 @@ async function api(url,body){
  let r
  try{r=await fetch('/'+url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}catch{throw Error('No hay conexión. Comprueba los cambios antes de volver a intentarlo.')}
  if(r.status===401&&body){location.reload();throw Error('Sesión caducada')}
- if(r.status===401){sheet.close();login();return null}
+ if(r.status===401){S=null;sheet.close();login();return null}
  if(r.status===422)throw Error('Ese usuario ya existe. Elige otro o inicia sesión.')
  if(r.status===429)throw Error('Demasiados intentos. Espera un minuto.')
  if(url==='auth/google'&&!r.ok)throw Error('No se pudo verificar tu cuenta de Google.')
- if(!r.ok)throw Error(r.status===409?'Se actualizó en otro dispositivo. Vuelve a intentarlo.':url==='auth'?'Revisa el usuario y la contraseña.':'No se pudo guardar. Inténtalo otra vez.')
+ if(r.status===409)throw Object.assign(Error('Se actualizó en otro dispositivo. Revisa los datos y vuelve a intentarlo.'),{conflict:true})
+ if(!r.ok)throw Error(url==='state'&&!body?'No se pudieron cargar tus registros.':url==='auth'?'Revisa el usuario y la contraseña.':'No se pudo guardar. Inténtalo otra vez.')
  return body&&url!=='steps/link'?null:r.json()
 }
-async function load(){data=await api('state');if(!data){S=null;return}S=data.state;render();if(S.newAccount)goals(true)}
-async function save(item,photo,gesture){
+async function load(){
+ let result
+ try{result=await api('state')}
+ catch(error){
+  if(S||$('#auth'))throw error
+  root.innerHTML=`<section class="login" id="loadError">${logo}
+   <div class="notice"><h2>No pudimos abrir tu día</h2>
+   <p>Comprueba la conexión y vuelve a intentarlo para ver tus registros.</p>
+   ${btn('retryLoad','Volver a intentar','primary full')}</div></section>`
+  return
+ }
+ data=result
+ if(!data){S=null;return}
+ S=data.state
+ render()
+ if(S.newAccount)goals(true)
+}
+let actionSnapshot
+async function save(item,photo,gesture,retry=true){
  const previous=S.pet
  const pet=wallet(S,previous,item)
  const justEquipped=items[item]?.[0]==='Emociones'&&selectedFaces(pet).includes(item)&&!selectedFaces(previous).includes(item)?item:null
- await api('state',{state:S,rev:data.rev,item,photo})
+ try{
+  await api('state',{state:S,rev:data.rev,item,photo})
+ }catch(error){
+  if(!retry||!error.conflict||item||!actionSnapshot)throw error
+  const fresh=await api('state')
+  if(!fresh)return
+  if(fresh.name!==data.name||fresh.rev!==data.rev+1)throw error
+  const merged=mergeHealthSteps(JSON.parse(actionSnapshot),S,fresh.state,today())
+  if(!merged)throw error
+  // Commit against the new revision once. Keep the original draft and
+  // revision paired until the server confirms the write.
+  const original=data
+  data={...fresh,state:merged}
+  S=merged
+  prior=routinePoints(fresh.state)
+  try{return await save(item,photo,gesture,false)}
+  catch(second){data=original;throw second}
+ }
  S.pet=pet
  data.rev++
  sheet.close()
@@ -364,9 +399,20 @@ async function alerts(on){
  await load();sheet.close();message(on?'Avisos activados · prueba enviada':'Avisos desactivados')
 }
 async function click(a,id){
+ // A suspended tab may still show yesterday when the first tap arrives.
+ // Never redirect a registration to a different day silently.
+ if(S&&!sheet.open&&last!==today()){
+  last=date=today()
+  render()
+  if(['take','skin','sport','clase','editDay','editTake','steps','hair','add','date','stepDay','viewDay'].includes(a)){
+   message('Ha cambiado el día. Revisa la fecha y vuelve a tocar para registrar.')
+   return
+  }
+ }
  if(['tab','date','viewDay','prev','next','today'].includes(a))$('#toast').textContent=''
  const d=()=>S.days[date]??={}, m=S?.meds.find(x=>x.id===id)
  switch(a){
+ case 'retryLoad':return load()
  case 'tour':return tour(+id)
  case 'finish':return finishTour(true)
  case 'skip':return finishTour(false)
@@ -495,12 +541,17 @@ async function run(fn){
  if(busy)return
  busy=true
  actionGeneration++
- const before=JSON.stringify(S)
+ const before=actionSnapshot=JSON.stringify(S)
  try{if(S)prior=score();await fn()}catch(e){
- if(before)S=data.state=JSON.parse(before)
- if(e.message.startsWith('Se actualizó')){sheet.classList.remove('tour');sheet.close();if(returnDate!==null){date=returnDate;returnDate=null}await load()}
+ if(before&&data)S=data.state=JSON.parse(before)
+ if(e.conflict){
+  sheet.classList.remove('tour')
+  sheet.close()
+  if(returnDate!==null){date=returnDate;returnDate=null}
+  try{await load()}catch{message('No se pudo actualizar. Comprueba la conexión antes de continuar.');return}
+ }
  message(e.message)
- }finally{busy=false;applyPendingVersion()}
+ }finally{actionSnapshot=null;busy=false;applyPendingVersion()}
 }
 sheet.oncancel=e=>{
  if(returnDate!==null){date=returnDate;returnDate=null}
@@ -583,14 +634,14 @@ function receiveVersion(revision){
 }
 function stopVersionStream(){versionStream?.close();versionStream=null}
 function startVersionStream(){
- if(document.hidden||versionStream||!loadedRevision||!('EventSource' in window))return
+ if(document.hidden||!navigator.onLine||versionStream||!loadedRevision||!('EventSource' in window))return
  versionStream=new EventSource('/version-events')
  versionStream.addEventListener('revision',event=>{
   try{receiveVersion(JSON.parse(event.data).revision)}catch{}
  })
 }
 async function checkVersion(){
- if(document.hidden||checkingVersion||!loadedRevision||loadedRevision==='local'&&location.protocol!=='https:')return
+ if(document.hidden||!navigator.onLine||checkingVersion||!loadedRevision||loadedRevision==='local'&&location.protocol!=='https:')return
  checkingVersion=true
  try{
   const response=await fetch('/healthz?_='+Date.now(),{cache:'no-store'})
@@ -617,14 +668,17 @@ window.addEventListener('pageshow',wakeVersion)
 window.addEventListener('focus',wakeVersion)
 window.addEventListener('pagehide',stopVersionStream)
 setInterval(()=>{refresh();refreshHoroscope();refreshMimoClock()},5000)
-setInterval(checkVersion,5000)
+// The live stream already reports releases. Poll only as a fallback.
+setInterval(()=>{
+ if(versionStream?.readyState!==1)checkVersion()
+},30000)
 function connection(){
  if(navigator.onLine&&horoscopeFeed?.failed){
   horoscopeRetryAt=0
   void refreshHoroscope()
  }
  $('#connection').hidden=navigator.onLine
- if(navigator.onLine&&!S&&!busy&&!root.children.length)run(load)
+ if(navigator.onLine&&!S&&!busy&&(!root.children.length||$('#loadError')))run(load)
 }
 window.addEventListener('offline',connection)
 window.addEventListener('online',connection)
