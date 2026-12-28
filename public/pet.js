@@ -170,7 +170,8 @@ function argentina(id){
 }
 
 // The seated pose is drawn in Mimo's local coordinates, in front of his feet.
-function cuddle(){
+function cuddle(id){
+ const paw='M14 13Q28 7 30 18Q33 29 15 32Q6 31 10 24Q17 22 14 13'
  return `<g class="cuddle" transform="translate(8 1) scale(.95)">
  <g transform="translate(45 30)" stroke="#995c34" stroke-width="2.1" fill="#fff0d6">
  <path class="wagTip" d="M15 16Q32 17 34 4C45 5 38 25 14 21Z" fill="#e4a468"/>
@@ -186,7 +187,11 @@ function cuddle(){
  <ellipse cx="-8" cy="-10" rx="3" ry="2" fill="#653522" stroke="none"/>
  <path d="M-13-7Q-10-4-8-8Q-6-4-3-7" fill="none" stroke-width="1.3"/>
  </g></g>
- <path class="hugPaw" d="M54 23Q68 17 70 28Q73 39 55 42Q46 41 50 34Q57 32 54 23" fill="#ffdc68"/>
+ <g class="hugPaw"><g transform="translate(40 10)">
+  <path d="${paw}" fill="url(#${id}skin)"/>
+  <path d="${paw}" fill="url(#${id}grain)" opacity=".095" stroke="none"/>
+  <path d="M22 12q4 0 5 4" fill="none" stroke="#ffefaf" stroke-width="2.3"/>
+ </g></g>
  <g transform="translate(55 -33)"><path class="hugHeart" d="${heartPath}" fill="#f79791" stroke="#dd7566" stroke-width="1.5"/></g>
  </g>`
 }
@@ -336,14 +341,24 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  const body='M-74 1C-74-7-66-7-60-16C-31-56 32-56 60-16C66-7 74-7 74 1Q74 10 63 15C44 58-44 58-63 15Q-74 10-74 1Z'
  const foot=x=>`<g transform="translate(${x} 45)"><g class="toe"><path d="M-9 1C-9-9 8-11 9 1C10 10-10 10-9 1Z" fill="url(#${id}sole)"/><path d="M-4-2l3-1" stroke="#fff4cc" stroke-width="2.2"/></g></g>`
  const neck=neckwear(has)
- const arm=side=>`<g transform="scale(${side} 1)"><g transform="translate(${neck?45:31} 28)"><g class="${side<0?'handLeft':'handRight'}">
- <path d="M1-3C-3-14-19-19-23-8C-27 2-14 11-5 11" fill="url(#${id}paw)"/>
- <path d="M-18-8q1-3 5-2" fill="none" stroke="#ffefaf" stroke-width="2.3"/></g></g></g>`
+ // Clip the body's paint in body coordinates so it stays continuous as each paw moves.
+ const arm=side=>{
+  const hand=side<0?'handLeft':'handRight',anchor=`scale(${side} 1) translate(${neck?45:31} 28)`
+  const outline='M1-3C-3-14-19-19-23-8C-27 2-14 11-5 11'
+  return `<clipPath id="${id}${hand}"><path class="${hand}Mask" transform="${anchor}" d="${outline}"/></clipPath>
+  <g clip-path="url(#${id}${hand})" stroke="none">
+   <rect x="-100" y="-75" width="200" height="150" fill="url(#${id}skin)"/>
+   <rect x="-100" y="-75" width="200" height="150" fill="url(#${id}grain)" opacity=".095"/>
+  </g>
+  <g transform="${anchor}"><g class="${hand}">
+   <path d="${outline}" fill="none"/>
+   <path d="M-18-8q1-3 5-2" fill="none" stroke="#ffefaf" stroke-width="2.3"/>
+  </g></g>`
+ }
  return `<svg preserveAspectRatio="xMidYMid meet" class="lemon ${baby?'baby':'grown'} ${feeling} ${has('marlon')?'withDog':''}" data-emote="${restingEmote}" data-resting="${restingEmote}" data-face="${face}" data-faces="${faces.join(',')}" data-preview="${preview}" data-mood="${feeling}" data-background="${background}" data-dirt="${dirt}" data-stage="${stage(peak)}" role="img" aria-label="Mimo ${stage(peak)}${has('marlon')?' con Marlon':''}" viewBox="0 0 260 176">
  <defs>
- <radialGradient id="${id}skin" cx=".4" cy=".29" r=".73"><stop stop-color="#fff09a"/><stop offset=".67" stop-color="#ffdf68"/><stop offset=".91" stop-color="#ffcf54"/><stop offset="1" stop-color="#f8b649"/></radialGradient>
+ <radialGradient id="${id}skin" gradientUnits="userSpaceOnUse" gradientTransform="translate(-74 -46) scale(148 93.25)" cx=".4" cy=".29" r=".73"><stop stop-color="#fff09a"/><stop offset=".67" stop-color="#ffdf68"/><stop offset=".91" stop-color="#ffcf54"/><stop offset="1" stop-color="#f8b649"/></radialGradient>
  <linearGradient id="${id}leaf" x2="0" y2="1"><stop stop-color="#c5ce71"/><stop offset="1" stop-color="#92a558"/></linearGradient>
- <linearGradient id="${id}paw" x2=".2" y2="1"><stop stop-color="#ffe681"/><stop offset="1" stop-color="#ffca55"/></linearGradient>
  <linearGradient id="${id}sole" x2="0" y2="1"><stop stop-color="#fff0bc"/><stop offset="1" stop-color="#ffc174"/></linearGradient>
  <linearGradient id="${id}cloth"><stop stop-color="white" stop-opacity=".2"/><stop offset=".64" stop-color="#604e72" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
  <radialGradient id="${id}blush"><stop stop-color="#ff8769" stop-opacity=".94"/><stop offset=".51" stop-color="#f88c65" stop-opacity=".66"/><stop offset="1" stop-color="#f79160" stop-opacity="0"/></radialGradient>
@@ -375,7 +390,7 @@ function lemon(pet={},feeling='calm',dirt=0,options={}){
  <g class="sleepMark" fill="#faf0c8" stroke="#76678b" stroke-width="2.7" opacity="0" font-weight="800" font-family="sans-serif" paint-order="stroke"><text x="54" y="-35" font-size="12">z</text><text x="65" y="-46" font-size="17">Z</text></g>
  </g>
  <g class="feet">${foot(-12)}${foot(12)}</g>
- ${has('marlon')?cuddle():''}
+ ${has('marlon')?cuddle(id):''}
  </g></g></g></g></g></svg>`
 }
 if(typeof module!=='undefined')module.exports.lemon=lemon

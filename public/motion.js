@@ -487,7 +487,10 @@ const MimoStudio=(()=>{
    const reach=max(raise,p.open)
    const wiggle=sin(2.24*t+i*.78)
    const rotate=reach*100+wiggle*3-5*p.tuck
-   transform(node(hand),move(19*f*f-(node('neckwear')?14*f:0)-2*p.tuck,-14*f+wiggle*1.2-p.tuck*3-6*f*f*f)+turn(rotate))
+   const pose=move(19*f*f-(node('neckwear')?14*f:0)-2*p.tuck,-14*f+wiggle*1.2-p.tuck*3-6*f*f*f)+turn(rotate)
+   const paw=node(hand)
+   transform(paw,pose)
+   if(paw)transform(node(hand+'Mask'),paw.parentNode.getAttribute('transform')+pose)
    transform(r.toes[i],move(0,-kick)+turn((i?1:-1)*(3+kick*2.7+wiggle*3)))
   }
   if(node('flower'))transform(node('flower'),turn(sin(3*t)*13-p.tilt))
