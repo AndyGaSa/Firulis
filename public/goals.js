@@ -28,19 +28,40 @@ function hairForm(){
  const month=date.slice(0,7),h=S.hair[month]
  modal('Mi pelo · '+month,`<label>Longitud en cm<input name="cm" type="number" min="0" max="500" step="0.1" inputmode="decimal" value="${esc(h?.cm)}"></label>
  <label>Foto del mes<input name="image" type="file" accept="image/*"></label>
+ <canvas id="photoDraft" role="img" aria-label="Vista previa de la nueva foto" hidden></canvas>
  <img id="preview" alt="Foto del mes" ${h?.photo?'src="/photo/'+month+'"':'hidden'}>
  ${h?.photo?'<label><input type="checkbox" name="remove">Eliminar foto guardada</label>':''}
  <label>Notas opcionales<textarea name="note" maxlength="300">${esc(h?.note)}</textarea></label>`,'hair')
- const input=sheet.querySelector('[name=image]'),preview=$('#preview')
+ const input=sheet.querySelector('[name=image]'),preview=$('#preview'),draft=$('#photoDraft')
+ const submit=sheet.querySelector('#hair .primary')
+ const remove=sheet.querySelector('[name=remove]')
+ function updatePreview(){
+  draft.hidden=!input.jpeg||!!remove?.checked
+  preview.hidden=!h?.photo||!draft.hidden||!!remove?.checked
+ }
+ if(remove)remove.onchange=updatePreview
  input.onchange=async()=>{
-  if(!input.files.length)return
+  const file=input.files[0]
+  input.jpeg=null
+  updatePreview()
+  submit.disabled=!!file
+  if(!file)return
   try{
-   input.jpeg=encodePhoto(input.files[0])
-   const url=await input.jpeg
-   preview.src=url
-   preview.hidden=false
-   if(input.form.elements.remove)input.form.elements.remove.checked=false
-  }catch{input.value='';message('No se pudo leer la imagen. Prueba con JPEG o PNG.')}
+   const {canvas,jpeg}=await encodePhoto(file)
+   if(!input.isConnected||input.files[0]!==file)return
+   input.jpeg=jpeg
+   draft.width=canvas.width
+   draft.height=canvas.height
+   draft.getContext('2d').drawImage(canvas,0,0)
+   if(remove)remove.checked=false
+   sheet.querySelector('[role=alert]').textContent=''
+   updatePreview()
+  }catch{
+   if(input.isConnected&&input.files[0]===file){
+    input.value=''
+    message('No se pudo leer la imagen. Prueba con JPEG o PNG de hasta 25 MB.')
+   }
+  }finally{if(!input.files.length||input.files[0]===file)submit.disabled=false}
  }
 }
 async function encodePhoto(file){
@@ -53,7 +74,7 @@ async function encodePhoto(file){
  image.close()
  for(const q of [.84,.68,.48,.3]){
   const url=canvas.toDataURL('image/jpeg',q)
-  if(url.length<630000)return url
+  if(url.length<630000)return {canvas,jpeg:url.split(',')[1]}
  }
  throw Error('Prueba con una imagen más pequeña.')
 }
@@ -61,7 +82,10 @@ async function saveHair(form,obj,month){
  const old=S.hair[month]
  let photo
  if(obj.remove)photo={month,jpeg:null}
- else if(obj.image.size)photo={month,jpeg:(await form.elements.image.jpeg).split(',')[1]}
+ else if(obj.image.size){
+  if(!form.elements.image.jpeg)throw Error('Espera a que se cargue la foto.')
+  photo={month,jpeg:form.elements.image.jpeg}
+ }
  const hasPhoto=photo?!!photo.jpeg:!!old?.photo
  if(!old&&!hasPhoto&&!obj.cm&&!obj.note.trim())throw Error('Añade una foto, una medida o una nota.')
  ;(S.days[today()]??={}).hairCare=true

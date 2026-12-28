@@ -1,10 +1,10 @@
 {
   "name": "firulis",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --check server.js && node --check public/app.js && node --check public/pet.js && node --check public/motion.js && node --check public/horoscope.js && node --check public/goals.js && node --check public/tour.js && node --test schedule.test.js auth.test.js pet.test.js progress.test.js",
+    "test": "node --check server.js && node --check public/views.js && node --check public/app.js && node --check public/pet.js && node --check public/motion.js && node --check public/horoscope.js && node --check public/goals.js && node --check public/tour.js && node --test schedule.test.js auth.test.js pet.test.js progress.test.js",
     "test:bun": "bun test schedule.test.js auth.test.js pet.test.js progress.test.js",
     "lint": "bunx oxlint@1.99.0 .",
     "check": "bunx oxlint@1.99.0 . && bun test schedule.test.js auth.test.js pet.test.js progress.test.js",

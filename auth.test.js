@@ -25,6 +25,7 @@ test('Public registration, password login and isolated Google accounts',async t=
  const html=await page.text()
  assert.ok(html.includes('name="firulis-revision" content="'+health.revision+'"'))
  assert.ok(html.includes('/app.js?v='+health.revision))
+ assert.ok(html.includes('/views.js?v='+health.revision))
  assert.ok(!html.includes('__FIRULIS_REVISION__'))
  const auth={name:'test',password:'abcdef7'}
  assert.equal((await request('/auth',{...auth,password:'abcdef',register:true})).status,400)

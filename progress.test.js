@@ -225,3 +225,12 @@ test('Madrid 00:21 shows pending publication until the provider advances its dat
  assert.equal((await provider()).awaitingPublication,undefined)
  assert.equal(calls,2)
 })
+
+test('Weekly steps distinguish missing data from zero and exclude future and out-of-week records',()=>{
+ const {weeklySteps}=require('./public/views')
+ const week=['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']
+ const days={'2026-12-27':{steps:5000},'2026-12-28':{steps:0},'2026-12-30':{steps:8000},'2027-01-01':{steps:9400},'2027-01-03':{steps:17000}}
+ assert.deepEqual(weeklySteps(week,{},week[1],null),{total:null,scale:1,goals:null})
+ assert.deepEqual(weeklySteps(week,days,week[1],8000),{total:0,scale:8000,goals:0})
+ assert.deepEqual(weeklySteps(week,days,week[4],8000),{total:17400,scale:9400,goals:2})
+})

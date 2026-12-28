@@ -8,6 +8,10 @@ const dt=d=>new Date(d+'T12:00:00Z'), shift=(d,i)=>new Date(+dt(d)+86400000*i).t
 const week=d=>Array.from({length:7},(_,i)=>shift(d,i-(dt(d).getUTCDay()+6)%7))
 const fmt=d=>dt(d).toLocaleDateString('es',{day:'numeric',month:'long',timeZone:'UTC'})
 const paths={
+ health:'M20 5Q15 1 12 7Q9 1 4 5Q-2 11 12 21Q26 11 20 5ZM8 12H16M12 8V16',
+ star:'M12 2Q12 11 22 12Q12 13 12 22Q12 13 2 12Q12 11 12 2Z',
+ book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+ device:'M8 2H16Q19 2 19 5V19Q19 22 16 22H8Q5 22 5 19V5Q5 2 8 2ZM11 18H13',
  Hoy:'M3 9l9-7 9 7v12h-6v-8H9v8H3Z',
  Actividad:'M2 12h5l4-9 4 18 3-9h4',
  Pelo:'M4 20c4-3 1-7 3-11 1-3 4-5 7-5 4 0 7 3 7 7 0 4-2 7-1 10M9 21c3-4 0-7 2-11 1-2 3-3 5-2M14 21c2-3 1-5 2-9',
@@ -25,15 +29,21 @@ const bar=r=>`<div class="line"><i style="width:${Math.min(100,r*100)}%"></i></d
 const hero=t=>`<section class="hero"><div>${t}</div><svg viewBox="0 0 180 150" preserveAspectRatio="xMaxYMax slice"><circle cx="113" cy="65" r="44" fill="#ffe2a3"/><path fill="#ad9de5" d="M0 150Q130 70 180 85V150"/><path fill="#8875cb" d="M20 150Q130 90 180 120V150"/><g stroke="#44346f" stroke-width="3" fill="none"><path d="M125 160Q140 100 170 76M90 160Q100 120 86 98"/></g>${[[86,96],[166,76],[129,121]].map(([x,y])=>`<g transform="translate(${x} ${y})">${[0,60,120].map(a=>`<ellipse rx="6" ry="17" fill="#fffdf3" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffb547"/></g>`).join('')}</svg></section>`
 const field=(label,n,v='',type='text',attrs='')=>`<label>${label}<input name="${n}" type="${type}" value="${esc(v)}" required ${attrs}></label>`
 function modal(title,html,action=''){
+ sheet.setAttribute('aria-label',title)
  sheet.innerHTML=`<div class="row"><h2>${title}</h2>${btn('close','Cerrar')}</div><form id="${action}">${html}${action?'<button class="primary full">Guardar</button>':''}<p role="alert"></p></form>`
  sheet.showModal()
+ sheet.scrollTop=0
 }
 function message(t){
- if(sheet.open){sheet.querySelector('p[role]').textContent=t;return}
+ if(sheet.open){
+  const alert=sheet.querySelector('[role=alert]')
+  if(alert){alert.textContent=t;alert.scrollIntoView({block:'nearest'});return}
+ }
  $('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3500)
 }
 async function api(url,body){
- const r=await fetch('/'+url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ let r
+ try{r=await fetch('/'+url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}catch{throw Error('No hay conexión. Comprueba los cambios antes de volver a intentarlo.')}
  if(r.status===401&&body){location.reload();throw Error('Sesión caducada')}
  if(r.status===401){sheet.close();login();return null}
  if(r.status===422)throw Error('Ese usuario ya existe. Elige otro o inicia sesión.')
@@ -137,7 +147,7 @@ function refreshMimoClock(){
 }
 function celebrate(levels,gesture){
  const points=score(),gain=points-prior,now=levelProgress(points),before=levelProgress(prior),up=now.level>before.level
- const line=$('.level i')||$('.hero i')
+ const line=$('.level i')
  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
  if(gain>0)emote($('.portrait .lemon'),up?'level':gesture||'reward')
  if(gain>0&&line&&animate){
@@ -154,11 +164,11 @@ function render(){
  $('#publicHoroscopeCredit').hidden=true
  const previousMimo=root.querySelector('.portrait .lemon')
  const w=week(date),d=day(date),list=planned(date),count=list.filter(m=>d.taken?.[m.id]).length
- const n=w.filter(active).length,month=date.slice(0,7),hair=S.hair[month]
+ const n=w.filter(x=>x<=today()&&active(x)).length,month=date.slice(0,7),hair=S.hair[month]
  const names=['Hoy','Actividad','Pelo','Rutina']
  let html=`<header class="row">${homeLogo}<div class="headerActions">${pencil('quickEdit','Editar desde aquí')}${btn('alerts',icon('bell')+'<span class="sr">Avisos</span>') }${btn('account',icon('user')+'<span class="sr">Cuenta</span>')}</div></header>`
- if(tab<2)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹<span class="sr">Semana anterior</span>')+btn('today','Hoy')+btn('next','›<span class="sr">Semana siguiente</span>'))+`<div class="week">${w.map((x,i)=>btn('date:'+x,'<small>'+'LMXJVSD'[i]+'</small>'+Number(x.slice(-2)),date===x?'active':'')).join('')}</div>`
- const activity=`<div class="row">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>
+ if(tab<2)html+=section(date===today()?'Hoy, '+fmt(date):fmt(date),btn('prev','‹<span class="sr">Semana anterior</span>')+btn('today','Hoy')+btn('next','›<span class="sr">Semana siguiente</span>'))+calendarWeek(w)
+ const activity=`<div class="row movement">${toggle('clase','Clase',d.clase)}${toggle('sport','Ejercicio',d.sport)}</div>
  <div class="card stepsCard">${btn('steps',`<span class="icon mint">${icon('Actividad')}</span><span class="grow">${d.steps==null?'Pasos':Number(d.steps).toLocaleString('es')+' pasos'}<small>${d.fromHealth?'Salud · ':''}${S.steps?'Meta diaria · '+Number(S.steps).toLocaleString('es'):'Definir meta diaria'}</small>${S.steps?bar((d.steps||0)/S.steps):''}</span>`,'stepsMain')}</div>`
  if(tab===0){
  const pts=score(),progress=levelProgress(pts),feeling=mood(),dirt=dirtLevel(S,today()),horoscope=dailyHoroscope(today(),S.zodiac,horoscopeFeed)
@@ -168,29 +178,35 @@ function render(){
  <small>${list.length?count+' de '+list.length+' tomas':'Sin tomas previstas'}</small>
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
- <div class="level"><div class="row"><b>✦ Nivel ${progress.level}</b><small>${progress.progress} / ${progress.needed} para subir</small></div>${bar(progress.fraction)}</div>`
+ <button type="button" class="level" data-a="level"><span class="row"><b>✦ Nivel ${progress.level}</b><small>${progress.progress} / ${progress.needed} para subir ›</small></span>${bar(progress.fraction)}</button>`
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
- if(horoscope)html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle">${esc(horoscopeLabel(horoscope))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
- html+=section('Mis tomas',btn('add','＋ Añadir'))
- html+=list.map(m=>card('pill',m.name,m.time+' · '+m.dose+(d.taken?.[m.id]?' · Registrada '+d.taken[m.id]:''),btn('take:'+m.id,d.taken?.[m.id]?'✓ Tomada':'Registrar','compact '+(d.taken?.[m.id]?'done':'primary')),'','editTake:'+m.id,'Editar toma de '+m.name)).join('')||'<p>Añade una vitamina, un kit o una pastilla para repetirla cada día.</p>'
- html+=card('Skincare','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
+ html+=doseList(list,d,count)
+ html+=section('Cuidados')+card('Skincare','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
+ if(horoscope&&date===today())html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle">${esc(horoscopeLabel(horoscope))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
+
  }
  if(tab===1){
  const points=score(),progress=levelProgress(points)
- html+=hero(`<small>ÚLTIMOS 28 DÍAS</small><h2>Nivel ${progress.level}</h2><small>${points} puntos · faltan ${progress.remaining}</small>${bar(progress.fraction)}`)+section('Esta semana',btn('goals','Editar meta','plain'))+`<b>${S.goal?n+' de '+S.goal+' días de ejercicio':n+' días de ejercicio'}</b>${S.goal?bar(n/S.goal):''}<p>Clase o ejercicio suma 2 puntos por día. Pasos, skincare y registrar una toma pautada suman 1 punto cada uno como máximo al día. Al salir del periodo de 28 días, los puntos caducan y tu nivel puede bajar.</p>`+activity+section('Registro semanal')+w.map(x=>card('Actividad',fmt(x),[day(x).clase?'Clase':'',day(x).sport?'Ejercicio':'',(day(x).steps||0)+' pasos'].filter(Boolean).join(' · '),btn('date:'+x,'Ver'),'mint','editDay:'+x,'Editar '+fmt(x))).join('')
+ html+=section(w.includes(today())?'Esta semana':'Semana del '+fmt(w[0]),btn('goals','Mis metas'))+activityReport(w,n)
+ html+=section(date===today()?'Hoy':fmt(date))+activity
+ html+=`<details class="scoreGuide"><summary>Nivel ${progress.level} · ${points} puntos en 28 días</summary>
+ <p>Clase o ejercicio suman 2 puntos por día. Llegar a tu meta de pasos, registrar skincare y marcar una toma pautada suman 1 punto cada uno como máximo al día.</p>
+ <p>Los puntos duran 28 días. Cada nivel que alcanzas por primera vez te da 10 monedas. Conservas tus compras aunque baje tu nivel.</p></details>`
+ html+=section('Registro semanal')+weeklyRecords(w)
  }
  if(tab===2){
  const monthLabel=x=>dt(x+'-01').toLocaleDateString('es',{month:'long',year:'numeric',timeZone:'UTC'})
  html+=section('Mi pelo',btn('prevMonth','‹<span class="sr">Mes anterior</span>')+btn('today','Este mes')+btn('nextMonth','›<span class="sr">Mes siguiente</span>'))
  const months=Object.keys(S.hair).sort().reverse()
- html+=hero(`<small>${monthLabel(month)}</small><h2>${hair?.cm!=null?hair.cm+' cm':'Sin medida'}</h2>${hair?btn('hair','Editar','primary'):btn('hair','＋ Registrar','primary')}`)+section(S.hairGoal?'Meta · '+Number(S.hairGoal)+' cm':'Objetivo de longitud',btn('goals','Editar meta','plain'))+(hair?.cm&&S.hairGoal?bar(hair.cm/S.hairGoal):'')+'<p>Mide desde el mismo punto cada mes, con el pelo en condiciones similares.</p>'+section('Evolución')+hairChart(S.hair)+(months.length?'':card('Pelo','Tu primera medida','Guarda la longitud de este mes para comparar el crecimiento.',btn('hair','Medir'),'peach'))+months.map((x,i)=>{
+ html+=hero(`<small>${monthLabel(month)}</small><h2>${hair?.cm!=null?hair.cm+' cm':'Sin medida'}</h2>${hair?btn('hair','Editar','primary'):btn('hair','＋ Registrar','primary')}`)+section(S.hairGoal?'Meta · '+Number(S.hairGoal)+' cm':'Objetivo de longitud',btn('goals','Editar meta','plain'))+(hair?.cm&&S.hairGoal?bar(hair.cm/S.hairGoal):'')+'<p>Mide desde el mismo punto cada mes, con el pelo en condiciones similares.</p>'+section('Evolución',months.filter(x=>S.hair[x].photo).length>=2?btn('compareHair','Comparar fotos'):'')+hairChart(S.hair)+(months.length?'':card('Pelo','Tu primera medida','Guarda la longitud de este mes para comparar el crecimiento.',btn('hair','Medir'),'peach'))+months.map((x,i)=>{
  const v=S.hair[x],prev=S.hair[months[i+1]],delta=prev?.cm!=null&&v.cm!=null?(v.cm-prev.cm).toFixed(1):null
  return card('Pelo',monthLabel(x)+(v.cm==null?'':' · '+v.cm+' cm'),(delta?(delta>0?'+':'')+delta+' cm · ':'')+v.note,'','peach','month:'+x,'Editar '+monthLabel(x))+(v.photo?`<button type="button" class="hairPhotoButton" data-a="month:${esc(x)}" aria-label="Editar foto de ${esc(monthLabel(x))}"><img loading="lazy" class="hairPhoto" src="/photo/${esc(x)}" alt="Seguimiento de ${esc(monthLabel(x))}"></button>`:'')
  }).join('')
  }
- if(tab===3)html+=section('Mi rutina',btn('add','＋ Añadir'))+'<p>Una entrada por horario. Puedes añadir el mismo medicamento varias veces.</p>'+(S.meds.length?'':hero('<small>PARA EMPEZAR</small><h2>Tu primera toma</h2>'+btn('add','＋ Añadir','primary'))+card('bell','Avisos en el móvil','Elige la hora en cada toma y activa la campana.','','mint'))+S.meds.map(m=>card('pill',m.name,m.dose+' · '+m.time+' · '+m.week.map(i=>'DLMXJVS'[i]).join('')+(m.alert?' · Aviso':'')+(m.end?' · Hasta '+m.end:''),'','','edit:'+m.id,'Editar pauta de '+m.name)).join('')+btn('alerts','Gestionar avisos','full')
- if(tab===0&&S.zodiac!=='off')html+='<footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a></footer>'
- root.innerHTML=html+'<nav>'+names.map((k,i)=>btn('tab:'+i,icon(k)+k,i===tab?'current':'')).join('')+'</nav>'
+ if(tab===3)html+=routineView()
+ if(tab===0&&date===today()&&S.zodiac!=='off')html+='<footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a></footer>'
+ root.innerHTML=html+'<nav aria-label="Secciones">'+names.map((k,i)=>btn('tab:'+i,icon(k)+k,i===tab?'current':'')).join('')+'</nav>'
+ root.querySelector('nav .current').setAttribute('aria-current','page')
  continueMimoFace(previousMimo,root.querySelector('.portrait .lemon'))
  document.querySelector('[data-a="nextMonth"]')?.toggleAttribute('disabled',month>=today().slice(0,7))
  document.querySelectorAll('[data-a^="date:"],[data-a^="editDay:"]').forEach(b=>b.disabled=b.dataset.a.split(':')[1]>today())
@@ -203,7 +219,7 @@ function horoscopeLabel(item){
  return horoscopeFeed?.awaitingPublication?'Pendiente de publicación':'Horóscopo no disponible'
 }
 async function refreshHoroscope(){
- if(!S||S.zodiac==='off'||tab!==0||document.hidden||horoscopeLoading)return
+ if(!S||S.zodiac==='off'||tab!==0||date!==today()||document.hidden||horoscopeLoading)return
  const day=today()
  if(dailyHoroscope(day,S.zodiac,horoscopeFeed)?.title){prefetchTauro(day);return}
  if(horoscopeRequestDay===day&&Date.now()<horoscopeRetryAt)return
@@ -224,7 +240,7 @@ function medForm(m){
  modal(m?'Editar toma':'Nueva toma',(!m?'<div class="chips">'+['Kit prenatal','Anticonceptiva','Vitaminas'].map(x=>btn('preset:'+x,x,'compact')).join('')+'</div>':'')+
  field('Nombre','name',m?.name,'text','maxlength="60"')+field('Cantidad o indicación','dose',m?.dose||'1 toma','text','maxlength="80"')+field('Hora · Madrid','time',m?.time||'09:00','time')+
  '<small>Días de la semana</small><div class="chips">'+[1,2,3,4,5,6,0].map(i=>btn('weekday:'+i,'DLMXJVS'[i],'compact '+(!m||m.week.includes(i)?'active':''))).join('')+'</div>'+
- field('Inicio','start',m?.start||date,'date')+
+ field('Inicio','start',m?.start||(tab===3?today():date),'date')+
  `<label>Fin opcional<input type="date" name="end" value="${esc(m?.end)}"></label><label><input type="checkbox" name="alert" ${(m?.alert??data.alerts)?'checked':''}>Aviso a esta hora</label><small>${data.alerts?'':'Activa los avisos desde la campana.'} Sigue siempre la pauta indicada. Editar cambia también el calendario anterior.</small>`+(m?btn('stop:'+m.id,'Finalizar desde mañana','plain danger full'):''),'med')
 }
 let editingTake,returnDate=null
@@ -322,9 +338,12 @@ function updateSteps(obj){
  else if(d.steps!==+obj.steps)Object.assign(d,{steps:+obj.steps,fromHealth:false})
 }
 async function alerts(on){
- const sw=await navigator.serviceWorker.ready
+ if(on&&await Notification.requestPermission()!=='granted')throw Error('Permiso denegado. Revisa Ajustes → Notificaciones.')
+ let timeout
+ const sw=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{
+  timeout=setTimeout(()=>reject(Error('No se pudo iniciar el servicio de avisos. Abre de nuevo la app.')),10000)
+ })]).finally(()=>clearTimeout(timeout))
  if(on){
- if(await Notification.requestPermission()!=='granted')throw Error('Permiso denegado. Revisa Ajustes → Notificaciones.')
  const sub=await sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:data.publicKey})
  await api('push',{sub})
  }else{
@@ -334,6 +353,7 @@ async function alerts(on){
  await load();sheet.close();message(on?'Avisos activados · prueba enviada':'Avisos desactivados')
 }
 async function click(a,id){
+ if(['tab','date','viewDay','prev','next','today'].includes(a))$('#toast').textContent=''
  const d=()=>S.days[date]??={}, m=S?.meds.find(x=>x.id===id)
  switch(a){
  case 'tour':return tour(+id)
@@ -354,7 +374,7 @@ async function click(a,id){
  case 'equip':return save(id)
  case 'register':register=!register;return login()
  case 'close':if($('#firstGoals'))return tour(0);if(returnDate!==null){date=returnDate;returnDate=null}return sheet.close()
- case 'tab':if(tab===2||id==='0')date=today();tab=+id;break
+ case 'tab':if(tab===2||tab===3||id==='0'||id==='3')date=today();tab=+id;break
  case 'today':date=today();break
  case 'prevMonth':case 'nextMonth':{
   const x=dt(date.slice(0,7)+'-01')
@@ -364,7 +384,11 @@ async function click(a,id){
   break}
  case 'prev':date=shift(date,-7);break
  case 'next':date=shift(date,7)>today()?today():shift(date,7);break
+ case 'viewDay':if(id>today())return;date=id;tab=0;break
+ case 'stepDay':if(id>today())return;useEditDate(id);return stepForm()
+ case 'compareHair':return compareHair()
  case 'date':date=id;break
+ case 'level':return levelGuide()
  case 'month':date=id+'-01';render();return click('hair')
  case 'quickEdit':return quickEdit()
  case 'editTodayTake':useEditDate(today());return takeForm(m)
@@ -390,10 +414,10 @@ async function click(a,id){
  case 'hairPoint':return selectHairPoint(id)
  case 'horoscope':return horoscopeForm()
  case 'horoscopeDetail':return showHoroscopeDetail()
- case 'account':return modal(esc(data.name),'<p>Gajito a gajito · Versión '+esc(loadedRevision?.slice(0,7)||'local')+' · Hora de Madrid</p>'+btn('refreshApp','Actualizar app','full')+btn('health','Salud del iPhone','full')+btn('goals','Mis metas','full')+btn('horoscope','Horóscopo de Mimo','full')+btn('tour:0','Repetir tutorial','full')+btn('install','Instalar en el móvil','full')+btn('logout','Cerrar sesión','full'))
+ case 'account':return accountView()
  case 'refreshApp':return refreshAppNow()
  case 'logout':await api('logout',{});return location.reload()
- case 'alerts':return modal('Avisos','<p>En iOS 16.4 o posterior abre Gajito a gajito en Safari, pulsa Compartir → Añadir a pantalla de inicio y entra desde el icono. Activa los avisos y acepta el permiso.</p><p>El nombre, la cantidad y la hora pueden verse con el móvil bloqueado. Marca «Aviso» en cada toma de Rutina. Los avisos requieren conexión y una sesión activa. Pueden retrasarse o fallar. Mantén una alarma de respaldo.</p>'+('PushManager' in window?btn(data.alerts?'off':'on',data.alerts?'Desactivar avisos':'Activar y enviar prueba','primary full'):'<small>Este navegador no admite avisos en este modo.</small>'))
+ case 'alerts':return alertSettings()
  case 'on':case 'off':return alerts(a==='on')
  }
  render();window.scrollTo(0,0)
@@ -477,7 +501,7 @@ let last=today(),refreshingState=false
 // state when returning to the app and every few seconds while it is visible.
 // Do not lock clicks or replace a form, and discard responses racing local edits.
 async function refresh(){
- if(!S||busy||sheet.open||document.hidden||refreshingState||reloading)return
+ if(!S||busy||sheet.open||document.hidden||refreshingState||reloading||!navigator.onLine)return
  refreshingState=true
  const generation=actionGeneration,previous=data
  try{
@@ -576,5 +600,12 @@ window.addEventListener('focus',wakeVersion)
 window.addEventListener('pagehide',stopVersionStream)
 setInterval(()=>{refresh();refreshHoroscope();refreshMimoClock()},5000)
 setInterval(checkVersion,5000)
+function connection(){
+ $('#connection').hidden=navigator.onLine
+ if(navigator.onLine&&!S&&!busy&&!root.children.length)run(load)
+}
+window.addEventListener('offline',connection)
+window.addEventListener('online',connection)
+$('#connection').hidden=navigator.onLine
 run(load)
 wakeVersion()

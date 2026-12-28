@@ -38,9 +38,14 @@ Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye
 
 ## Desarrollo con Bun
 
-El runtime y el despliegue siguen en Node 24 (`npm ci`, `npm test`, imagen y volumen sin cambios): el receptor del webhook prueba el commit con Node y el servidor usa `node:sqlite`. Para desarrollo local, sin dependencias nuevas, con versiones fijadas vía `bunx`: `bun run test:bun` (mismos 39 tests con Bun), `bun run lint` (oxlint), `bun run check` (oxlint + tests Bun) y `bun run fmt` / `bun run fmt:check` (oxfmt). El código actual no está formateado con oxfmt, así que `fmt:check` falla hasta que se ejecute `fmt` en un cambio dedicado; no formatear de paso en cambios de producción.
+El runtime y el despliegue siguen en Node 24 (`npm ci`, `npm test`, imagen y volumen sin cambios): el receptor del webhook prueba el commit con Node y el servidor usa `node:sqlite`. Para desarrollo local, sin dependencias nuevas, con versiones fijadas vía `bunx`: `bun run test:bun` (misma suite con Bun), `bun run lint` (oxlint), `bun run check` (oxlint + tests Bun) y `bun run fmt` / `bun run fmt:check` (oxfmt). El código actual no está formateado con oxfmt, así que `fmt:check` falla hasta que se ejecute `fmt` en un cambio dedicado; no formatear de paso en cambios de producción.
 
-## Gajito a gajito 1.0
+## Gajito a gajito 2.0
+
+Hoy muestra las tomas por horario antes del horóscopo. En el calendario de Hoy, el punto verde indica que se registraron todas las tomas previstas y el ámbar que se registraron algunas. En Actividad, los puntos indican días de ejercicio. Toca una barra de pasos para editar esa fecha. El registro semanal distingue entre cero pasos y un día sin datos.
+
+En Pelo, «Comparar fotos» aparece cuando hay fotos de dos meses distintos. La comparación usa las fotos de la cuenta sin enviarlas a proveedores externos. La versión 2.0 conserva los datos y las compras existentes y no requiere migrar SQLite. El despliegue debe incluir public/views.js.
+
 
 Las cuentas nuevas empiezan con las metas vacías. Puedes definir pasos diarios, días de ejercicio a la semana y longitud deseada del pelo. Toca la tarjeta de pasos para registrar el día o cambiar la meta. Desde Cuenta puedes editar tus objetivos, repetir el recorrido y consultar las instrucciones de instalación. El lápiz superior permite editar cualquier registro desde las cuatro pestañas. Toca el contenido de una tarjeta para editarla; los botones de registro son independientes. La hora real de una toma se puede corregir sin cambiar su pauta ni sus avisos.
 

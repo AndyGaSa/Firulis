@@ -402,8 +402,15 @@ function shop(preview,section,replay=false,justEquipped=null){
  const natural=naturalPreviews[stateKey]
  const demo=preview==='marlon'||preview==='flag'||!!natural
  if(section)category=section
- const categories=['Fondos','Accesorios','Caras']
  const pet=S.pet,selected=faceRules.selectedFaces(pet)
+ const categories=['Fondos','Accesorios','Caras']
+ if(pet.owned.length)categories.push('Colección')
+ if(!categories.includes(category))category='Accesorios'
+ const collection=category==='Colección'
+ const groups=collection?['Fondos','Gorros','Gafas','Cuello','Adornos','Amigos','Bandera','Emociones']:
+  category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:
+  category==='Fondos'?['Fondos']:['Emociones']
+ const catalogue=Object.entries(items).filter(([id])=>!collection||pet.owned.includes(id))
  const auto=preview==='auto-background',chosen=auto?['Fondos','Según la hora',0]:preview&&items[preview],slot=chosen?.[0]
  const look=chosen?{...pet,wear:{...pet.wear}}:pet
  if(chosen){
@@ -411,7 +418,7 @@ function shop(preview,section,replay=false,justEquipped=null){
   else look.wear[slot]=preview
  }
  const sampleScene=shopScenes()
- const scene=chosen&&!['Fondos','Emociones'].includes(slot)?readyScene(nextScene(pet)):null
+ const scene=chosen&&!collection&&!['Fondos','Emociones'].includes(slot)?readyScene(nextScene(pet)):null
  const isFace=slot==='Emociones'
  const equipped=auto?!pet.wear.Fondos:isFace?selected.includes(preview):pet.wear[slot]===preview
  const owned=auto||pet.owned.includes(preview),price=chosen&&!auto?itemPrice(preview,pet):0
@@ -428,11 +435,11 @@ function shop(preview,section,replay=false,justEquipped=null){
  <div class="scene ${chosen&&!isFace&&!demo?'tryLook':''} ${demo?'demo '+preview+'Demo':''} ${preview==='flag'?'flagPreview':''}">${lemon(look,feeling,amount,{natural,backdrop:scene,previewFace:isFace?preview:null,startFace:justEquipped})}</div>
  ${demo&&(!natural||!matchMedia('(prefers-reduced-motion: reduce)').matches)?btn('replay:'+preview,'↻ Repetir animación','plain replay'):''}
  ${natural?`<small class="shopTip">Vista previa · ${natural[0]}</small>`:chosen?`<div class="row selection"><b>${chosen[1]}</b>${auto&&equipped?'<small>✓ En uso</small>':!owned&&pet.coins<price?'<small>Faltan '+(price-pet.coins)+' monedas</small>':btn('equip:'+preview,action,'primary compact')}</div>`:'<small class="shopTip">Prueba un artículo · +10 monedas por nivel nuevo</small>'}
- ${!pet.freeBackground?`<div class="starterGift"><b>🎁 Un fondo de regalo</b><small>Elige tu favorito en Fondos. Tus 11 monedas iniciales son para lo que quieras.</small>${category!=='Fondos'?btn('category:Fondos','Elegir fondo','plain'):''}</div>`:''}
+ ${!pet.freeBackground&&!collection?`<div class="starterGift row"><b>🎁 Un fondo de regalo</b>${category!=='Fondos'?btn('category:Fondos','Elegir ›','plain'):'<small>Elige tu favorito</small>'}</div>`:''}
  <div class="categories" role="group" aria-label="Categorías">${categories.map(c=>`<button type="button" data-a="category:${c}" aria-pressed="${c===category}">${c}</button>`).join('')}</div>
  ${category==='Caras'?`<div class="faceSelectionInfo"><b>Mis caras · ${selected.length}</b><small>${selected.length===0?'Mimo expresa su estado natural.':selected.length===1?'Alterna su estado natural con tu cara cada 12 segundos.':'Alterna su estado natural y las caras seleccionadas cada 12 segundos.'} Los estados naturales indican sus cuidados.</small>${selected.length?btn('equip:natural-face','Usar estado natural','plain'):''}</div><h3 class="naturalTitle">Prueba los estados naturales</h3><div class="naturalStates">${naturalCards()}</div><h3 class="naturalTitle">Caras de la tienda</h3>`:''}
- ${(category==='Accesorios'?['Gorros','Gafas','Cuello','Adornos','Amigos','Bandera']:category==='Fondos'?['Fondos']:['Emociones']).map(group=>`<div class="shopGroup">${category==='Accesorios'?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${group==='Fondos'?btn('try:auto-background',`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak})}</span>Según la hora<small>Siempre gratis</small>${!pet.wear.Fondos?checkBadge(true):''}`,auto?'selected':''):''}${Object.entries(items).filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
- btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{backdrop:category==='Accesorios'?readyScene(sampleScene(pet)):null,previewFace:group==='Emociones'?id:null})}</span>${title}<small>${!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?checkBadge(true):pet.owned.includes(id)?checkBadge(false):''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
+ ${groups.filter(group=>catalogue.some(([,v])=>v[0]===group)).map(group=>`<div class="shopGroup">${category==='Accesorios'||collection?`<h3>${group==='Bandera'?'Banderas':group}</h3>`:''}<div class="goods">${group==='Fondos'?btn('try:auto-background',`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak})}</span>Según la hora<small>Siempre gratis</small>${!pet.wear.Fondos?checkBadge(true):''}`,auto?'selected':''):''}${catalogue.filter(([,v])=>v[0]===group).map(([id,[group,title,price]])=>
+ btn('try:'+id,`<span class="sample" aria-hidden="true">${lemon({peak:pet.peak,wear:{[group]:id}},'calm',0,{backdrop:category==='Accesorios'?readyScene(sampleScene(pet)):null,previewFace:group==='Emociones'?id:null})}</span>${title}<small>${collection?'':!pet.owned.includes(id)&&itemPrice(id,pet)===0?'🎁 Gratis':coin()+' '+price+' monedas'}</small>${(group==='Emociones'?selected.includes(id):pet.wear[group]===id)?checkBadge(true):pet.owned.includes(id)?checkBadge(false):''}`,id===preview?'selected':'')).join('')}</div></div>`).join('')}
  <small>Joven en el nivel 3 y adulto en el 6. Conservas tus compras aunque bajes de nivel.</small></div>`)
  sheet.scrollTop=0
  continueMimoFace(previousScene,sheet.querySelector('.scene .lemon'),!!justEquipped)
