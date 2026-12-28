@@ -6,6 +6,9 @@ process.env.CONTACT = 'mailto:admin@example.org'
 process.env.GOOGLE_CLIENT_ID = 'test.apps.googleusercontent.com'
 const { OAuth2Client } = require('google-auth-library')
 const app = require('./server')
+const bundled = process.env.FIRULIS_VITE === '1'
+const entry = bundled ? '/bundle.js' : '/app.js'
+const stylesheet = bundled ? '/bundle.css' : '/style.css'
 
 test('Public registration, password login and isolated Google accounts', async (t) => {
   const server = app.listen(0, '127.0.0.1')
@@ -28,8 +31,9 @@ test('Public registration, password login and isolated Google accounts', async (
   assert.ok(page.headers.get('cache-control').includes('no-store'))
   const html = await page.text()
   assert.ok(html.includes('name="firulis-revision" content="' + health.revision + '"'))
-  assert.ok(html.includes('/app.js?v=' + health.revision))
-  assert.ok(html.includes('/views.js?v=' + health.revision))
+  assert.ok(html.includes(entry + '?v=' + health.revision))
+  assert.ok(html.includes(stylesheet + '?v=' + health.revision))
+  assert.equal(html.includes('/views.js?v=' + health.revision), !bundled)
   assert.ok(!html.includes('__FIRULIS_REVISION__'))
   const auth = { name: 'test', password: 'abcdef7' }
   assert.equal((await request('/auth', { ...auth, password: 'abcdef', register: true })).status, 400)
@@ -295,8 +299,11 @@ test('Only current versioned page assets are immutable and decompress to the ori
   t.after(() => server.close())
   const url = 'http://127.0.0.1:' + server.address().port
   const version = '?v=' + process.env.APP_REVISION
-  for (const file of ['/app.js', '/style.css']) {
-    const original = require('node:fs').readFileSync(__dirname + '/public' + file, 'utf8')
+  for (const file of [entry, stylesheet]) {
+    const original = require('node:fs').readFileSync(
+      __dirname + (bundled ? '/dist/public' : '/public') + file,
+      'utf8',
+    )
     for (const encoding of ['gzip', 'br', 'identity']) {
       const response = await fetch(url + file + version, { headers: { 'Accept-Encoding': encoding } })
       assert.equal(response.status, 200)
@@ -306,7 +313,7 @@ test('Only current versioned page assets are immutable and decompress to the ori
       assert.equal(await response.text(), original)
     }
   }
-  for (const path of ['/app.js', '/app.js?v=old', '/sw.js' + version, '/', '/state', '/healthz']) {
+  for (const path of [entry, entry + '?v=old', '/sw.js' + version, '/', '/state', '/healthz']) {
     const response = await fetch(url + path)
     assert.match(response.headers.get('cache-control'), /no-store/)
     await response.text()

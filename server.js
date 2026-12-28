@@ -44,8 +44,12 @@ app.use((req, res, next) => {
 })
 const revision = process.env.APP_REVISION || 'local'
 const pageRevision = /^[\w.-]{1,128}$/.test(revision) ? revision : 'local'
+const publicRoot = require('node:path').join(
+  __dirname,
+  process.env.FIRULIS_VITE === '1' ? 'dist/public' : 'public',
+)
 const indexHtml = require('node:fs')
-  .readFileSync(require('node:path').join(__dirname, 'public/index.html'), 'utf8')
+  .readFileSync(require('node:path').join(publicRoot, 'index.html'), 'utf8')
   .replaceAll('__FIRULIS_REVISION__', pageRevision)
 app.get(['/', '/index.html'], (req, res) => res.type('html').send(indexHtml))
 // Only cache exact release URLs from this page. Never cache API responses,
@@ -54,7 +58,7 @@ if (/^[0-9a-f]{7,64}$/i.test(pageRevision)) {
   const { brotliCompressSync, gzipSync, constants } = require('node:zlib')
   const assets = new Map()
   for (const [, file] of indexHtml.matchAll(/(?:src|href)="\/([\w.-]+\.(?:js|css))\?v=/g)) {
-    const identity = require('node:fs').readFileSync(require('node:path').join(__dirname, 'public', file))
+    const identity = require('node:fs').readFileSync(require('node:path').join(publicRoot, file))
     assets.set('/' + file + '?v=' + pageRevision, {
       identity,
       gzip: gzipSync(identity),
@@ -73,7 +77,7 @@ if (/^[0-9a-f]{7,64}$/i.test(pageRevision)) {
   })
 }
 app.use(
-  express.static('public', {
+  express.static(publicRoot, {
     setHeaders(res, file) {
       // Only public artwork may be reused across shop renders.
       if (/[/\\](?:paisajes(?:-viaje|-cozy)?\.webp|paper\.png)$/.test(file))
