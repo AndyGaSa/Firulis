@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 process.env.DB = ':memory:'
+process.env.APP_REVISION = 'abcdef123456'
 process.env.CONTACT = 'mailto:admin@example.org'
 process.env.GOOGLE_CLIENT_ID = 'test.apps.googleusercontent.com'
 const { OAuth2Client } = require('google-auth-library')
@@ -116,7 +117,18 @@ test('Shortcuts can replace only today’s steps, without duplicates, until revo
   const auth = await post('/auth', { register: true, name: 'walking', password: 'abcdef7' })
   const cookie = auth.headers.get('set-cookie').split(';')[0]
   const read = () => fetch(url + '/state', { headers: { cookie } }).then((r) => r.json())
+  const poll = (tag) => fetch(url + '/state', { headers: { cookie, 'X-State-Tag': tag } })
+  const original = await read()
+  const unchanged = await poll(original.tag)
+  assert.equal(unchanged.status, 204)
+  assert.equal(await unchanged.text(), '')
+  assert.match(unchanged.headers.get('cache-control'), /no-store/)
+  assert.equal((await fetch(url + '/state', { headers: { 'X-State-Tag': original.tag } })).status, 401)
   const link = await (await post('/steps/link', { action: 'connect' }, { cookie })).json()
+  const linked = await (await poll(original.tag)).json()
+  assert.equal(linked.rev, original.rev)
+  assert.notEqual(linked.tag, original.tag)
+  assert.equal((await poll(linked.tag)).status, 204)
   const headers = { Authorization: 'Bearer ' + link.key }
   const date = new Date().toLocaleDateString('sv-SE')
   const send = (steps, day = date) => post('/sync/steps', { date: day, steps, goal: 8000 }, headers)
@@ -124,6 +136,7 @@ test('Shortcuts can replace only today’s steps, without duplicates, until revo
   assert.equal((await send(10, '2000-01-01')).status, 400)
   const accepted = await send(20)
   assert.equal(accepted.status, 200)
+  assert.equal((await poll(linked.tag)).status, 200)
   assert.deepEqual(await accepted.json(), { ok: true, date, steps: 20 })
   assert.equal((await send(20)).status, 200)
   assert.equal((await read()).rev, 1)
@@ -274,4 +287,28 @@ test('Server persists the selected face set and never accepts locked faces from 
   assert.equal(data.state.pet.wear.Emociones, undefined)
   assert.deepEqual(data.state.pet.owned, ['love', 'zen'])
   assert.equal(data.state.pet.coins, 1)
+})
+
+test('Only current versioned page assets are immutable and decompress to the original source', async (t) => {
+  const server = app.listen(0, '127.0.0.1')
+  await require('node:events').once(server, 'listening')
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
+  const version = '?v=' + process.env.APP_REVISION
+  for (const file of ['/app.js', '/style.css']) {
+    const original = require('node:fs').readFileSync(__dirname + '/public' + file, 'utf8')
+    for (const encoding of ['gzip', 'br', 'identity']) {
+      const response = await fetch(url + file + version, { headers: { 'Accept-Encoding': encoding } })
+      assert.equal(response.status, 200)
+      assert.match(response.headers.get('cache-control'), /immutable/)
+      assert.match(response.headers.get('vary'), /Accept-Encoding/i)
+      assert.equal(response.headers.get('content-encoding'), encoding === 'identity' ? null : encoding)
+      assert.equal(await response.text(), original)
+    }
+  }
+  for (const path of ['/app.js', '/app.js?v=old', '/sw.js' + version, '/', '/state', '/healthz']) {
+    const response = await fetch(url + path)
+    assert.match(response.headers.get('cache-control'), /no-store/)
+    await response.text()
+  }
 })

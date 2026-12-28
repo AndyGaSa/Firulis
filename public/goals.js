@@ -153,6 +153,7 @@ function healthGuide(key) {
 async function linkHealth(action) {
   if (data.health && !confirm('El atajo actual dejará de funcionar. ¿Continuar?')) return
   const result = await api('steps/link', { action })
+  delete data.tag
   data.health = result.linked ? { updated: null } : null
   healthGuide(result.key)
 }

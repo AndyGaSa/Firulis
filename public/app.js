@@ -1109,7 +1109,9 @@ async function refresh() {
   const generation = actionGeneration,
     previous = data
   try {
-    const response = await fetch('/state', { cache: 'no-store' })
+    const headers = previous.tag && last === today() ? { 'X-State-Tag': previous.tag } : {}
+    const response = await fetch('/state', { cache: 'no-store', headers })
+    if (response.status === 204) return
     if (!response.ok) {
       if (
         response.status === 401 &&
@@ -1144,7 +1146,10 @@ async function refresh() {
       !!fresh.health !== !!data.health ||
       fresh.alerts !== data.alerts ||
       JSON.stringify(fresh.state.pet) !== JSON.stringify(S.pet)
-    if (!changed) return
+    if (!changed) {
+      data.tag = fresh.tag
+      return
+    }
     data = fresh
     S = fresh.state
     render()

@@ -48,6 +48,30 @@ const indexHtml = require('node:fs')
   .readFileSync(require('node:path').join(__dirname, 'public/index.html'), 'utf8')
   .replaceAll('__FIRULIS_REVISION__', pageRevision)
 app.get(['/', '/index.html'], (req, res) => res.type('html').send(indexHtml))
+// Only cache exact release URLs from this page. Never cache API responses,
+// the HTML update signal, the service worker or an old revision on a new server.
+if (/^[0-9a-f]{7,64}$/i.test(pageRevision)) {
+  const { brotliCompressSync, gzipSync, constants } = require('node:zlib')
+  const assets = new Map()
+  for (const [, file] of indexHtml.matchAll(/(?:src|href)="\/([\w.-]+\.(?:js|css))\?v=/g)) {
+    const identity = require('node:fs').readFileSync(require('node:path').join(__dirname, 'public', file))
+    assets.set('/' + file + '?v=' + pageRevision, {
+      identity,
+      gzip: gzipSync(identity),
+      br: brotliCompressSync(identity, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }),
+    })
+  }
+  app.use((req, res, next) => {
+    const asset = assets.get(req.originalUrl)
+    if (!asset || !['GET', 'HEAD'].includes(req.method)) return next()
+    res.vary('Accept-Encoding')
+    const encoding = req.acceptsEncodings('br', 'gzip', 'identity')
+    if (!encoding) return res.sendStatus(406)
+    if (encoding !== 'identity') res.set('Content-Encoding', encoding)
+    res.set('Cache-Control', 'public, max-age=31536000, immutable')
+    res.type(req.path.endsWith('.css') ? 'css' : 'js').send(asset[encoding])
+  })
+}
 app.use(
   express.static('public', {
     setHeaders(res, file) {
@@ -308,10 +332,16 @@ app.post('/steps/link', (req, res) => {
 })
 app.get('/state', (req, res) => {
   const { state, name, rev, sub } = req.user
+  const health = sql('SELECT updated FROM step_links WHERE name=?').get(name) || null
+  // Every persisted edit increments rev. The wallet also changes at Madrid midnight.
+  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+  const tag = digest(JSON.stringify([req.sid, rev, health, !!sub, day, pageRevision, publicKey]))
+  if (req.get('X-State-Tag') === tag) return res.status(204).end()
   const parsed = JSON.parse(state)
   parsed.pet = wallet(parsed, parsed.pet)
   res.json({
-    health: sql('SELECT updated FROM step_links WHERE name=?').get(name) || null,
+    tag,
+    health,
     state: parsed,
     name: name.startsWith('google:') ? 'Cuenta de Google' : name,
     rev,
