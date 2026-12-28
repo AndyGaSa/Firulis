@@ -313,6 +313,12 @@ test('Only current versioned page assets are immutable and decompress to the ori
       assert.equal(await response.text(), original)
     }
   }
+  for (const path of ['/icon.png', '/logo.png', '/paper.png']) {
+    const response = await fetch(url + path)
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('cache-control'), /public, max-age=86400/)
+    await response.arrayBuffer()
+  }
   for (const path of [entry, entry + '?v=old', '/sw.js' + version, '/', '/state', '/healthz']) {
     const response = await fetch(url + path)
     assert.match(response.headers.get('cache-control'), /no-store/)

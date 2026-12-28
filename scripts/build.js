@@ -1,6 +1,7 @@
 // Build an isolated, runnable copy. Keep the same Express server, versioned
 // URLs and compression settings as the unbundled app.
 const { readFileSync, writeFileSync, copyFileSync, readdirSync } = require('node:fs')
+const { brotliCompressSync, gzipSync } = require('node:zlib')
 const { resolve } = require('node:path')
 async function buildApp() {
   const { build } = await import('vite')
@@ -40,6 +41,12 @@ async function buildApp() {
       },
     },
   })
+  // Compress once per build. Keep representations outside the static directory.
+  for (const file of ['bundle.css', 'bundle.js']) {
+    const source = readFileSync('dist/public/' + file)
+    writeFileSync('dist/' + file + '.br', brotliCompressSync(source))
+    writeFileSync('dist/' + file + '.gz', gzipSync(source, { level: 9 }))
+  }
   for (const file of readdirSync('public')) {
     if (file === 'index.html' || file === 'style.css' || scripts.includes(file)) continue
     copyFileSync('public/' + file, 'dist/public/' + file)

@@ -39,7 +39,7 @@ FIRULIS_VITE=1 bun test
 python scripts/benchmark.py
 ```
 
-Por defecto el script compara los dos modos del mismo checkout. Para repetir contra el commit original, definir BASE_DIR con la ruta a un checkout de 3d25eb8 con dependencias instaladas. Para probar manualmente, usar npm run start:vite tras compilar, con las variables de servidor habituales y una base de pruebas. Volver a compilar al modificar el frontend. La imagen de producción sigue sin incluir dist.
+Por defecto el script compara los dos modos del mismo checkout. Para repetir contra el commit original, definir BASE_DIR con la ruta a un checkout de 3d25eb8 con dependencias instaladas. Para probar manualmente, usar npm run start:vite tras compilar, con las variables de servidor habituales y una base de pruebas. Volver a compilar al modificar el frontend. Estas mediciones preceden a la integración en Docker. La imagen de producción ahora incluye dist y utiliza los archivos Brotli y gzip preparados durante la compilación.
 
 ## Datos brutos
 

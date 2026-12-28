@@ -36,6 +36,12 @@ El receptor del webhook se gestiona fuera del contenedor de la aplicación. Conf
 
 Prueba el commit con Node 24, npm ci y npm test en un entorno aislado. Construye la imagen desde ese commit. Pasa el SHA completo como APP_REVISION, conserva el volumen de SQLite, la configuración privada y la red del proxy. GET /healthz responde con ok y revision. Verifica ambos tras desplegar y vuelve a la imagen anterior si falla la comprobación. El secreto del webhook pertenece únicamente al receptor.
 
+## Frontend de producción
+
+Docker compila el frontend con Vite, prepara Brotli y gzip y ejecuta la suite contra el resultado antes de crear la imagen final. El servidor usa Node 24. Las dependencias de desarrollo se quedan en la etapa de compilación. El webhook debe seguir enviando el SHA en `APP_REVISION` para activar la caché inmutable por versión.
+
+Para probar localmente con una base de datos de prueba y `CONTACT` configurado, ejecuta `npm ci`, `npm run build`, `FIRULIS_VITE=1 npm test` y `npm run start:vite`. El comando `npm start` sirve el código fuente sin compilar durante el desarrollo. Vuelve a compilar después de modificar el frontend.
+
 ## Desarrollo con Bun
 
 Probado con Bun 1.5.0. Instala las dependencias con `bun install --frozen-lockfile`. Oxlint y Oxfmt están fijados como dependencias de desarrollo.

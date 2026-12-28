@@ -44,13 +44,14 @@ app.use((req, res, next) => {
 })
 const revision = process.env.APP_REVISION || 'local'
 const pageRevision = /^[\w.-]{1,128}$/.test(revision) ? revision : 'local'
-const publicRoot = require('node:path').join(
-  __dirname,
-  process.env.FIRULIS_VITE === '1' ? 'dist/public' : 'public',
+const { readFileSync } = require('node:fs')
+const { join } = require('node:path')
+const bundled = process.env.FIRULIS_VITE === '1'
+const publicRoot = join(__dirname, bundled ? 'dist/public' : 'public')
+const indexHtml = readFileSync(join(publicRoot, 'index.html'), 'utf8').replaceAll(
+  '__FIRULIS_REVISION__',
+  pageRevision,
 )
-const indexHtml = require('node:fs')
-  .readFileSync(require('node:path').join(publicRoot, 'index.html'), 'utf8')
-  .replaceAll('__FIRULIS_REVISION__', pageRevision)
 app.get(['/', '/index.html'], (req, res) => res.type('html').send(indexHtml))
 // Only cache exact release URLs from this page. Never cache API responses,
 // the HTML update signal, the service worker or an old revision on a new server.
@@ -58,11 +59,14 @@ if (/^[0-9a-f]{7,64}$/i.test(pageRevision)) {
   const { brotliCompressSync, gzipSync, constants } = require('node:zlib')
   const assets = new Map()
   for (const [, file] of indexHtml.matchAll(/(?:src|href)="\/([\w.-]+\.(?:js|css))\?v=/g)) {
-    const identity = require('node:fs').readFileSync(require('node:path').join(publicRoot, file))
+    const identity = readFileSync(join(publicRoot, file))
+    const compressed = join(__dirname, 'dist', file)
     assets.set('/' + file + '?v=' + pageRevision, {
       identity,
-      gzip: gzipSync(identity),
-      br: brotliCompressSync(identity, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }),
+      gzip: bundled ? readFileSync(compressed + '.gz') : gzipSync(identity),
+      br: bundled
+        ? readFileSync(compressed + '.br')
+        : brotliCompressSync(identity, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }),
     })
   }
   app.use((req, res, next) => {
@@ -80,7 +84,7 @@ app.use(
   express.static(publicRoot, {
     setHeaders(res, file) {
       // Only public artwork may be reused across shop renders.
-      if (/[/\\](?:paisajes(?:-viaje|-cozy)?\.webp|paper\.png)$/.test(file))
+      if (/[/\\](?:paisajes(?:-viaje|-cozy)?\.webp|(?:paper|icon|logo)\.png)$/.test(file))
         res.setHeader('Cache-Control', 'public, max-age=86400')
     },
   }),
