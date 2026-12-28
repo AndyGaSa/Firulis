@@ -42,7 +42,7 @@ El runtime y el despliegue siguen en Node 24 (`npm ci`, `npm test`, imagen y vol
 
 ## Gajito a gajito 2.0
 
-Hoy muestra las tomas por horario antes del horóscopo. En el calendario de Hoy, el punto verde indica que se registraron todas las tomas previstas y el ámbar que se registraron algunas. En Actividad, los puntos indican días de ejercicio. Toca una barra de pasos para editar esa fecha. El registro semanal distingue entre cero pasos y un día sin datos.
+Hoy muestra el horóscopo debajo del nivel de Mimo, antes de las tomas por horario. En el calendario de Hoy, el punto verde indica que se registraron todas las tomas previstas y el ámbar que se registraron algunas. En Actividad, los puntos indican días de ejercicio. Toca una barra de pasos para editar esa fecha. El registro semanal distingue entre cero pasos y un día sin datos.
 
 En Pelo, «Comparar fotos» aparece cuando hay fotos de dos meses distintos. La comparación usa las fotos de la cuenta sin enviarlas a proveedores externos. La versión 2.0 conserva los datos y las compras existentes y no requiere migrar SQLite. El despliegue debe incluir public/views.js.
 

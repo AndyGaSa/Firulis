@@ -179,10 +179,11 @@ function render(){
  ${btn('shop','Tienda · '+coin()+' '+S.pet.coins,'store')}</div>
  ${btn('pet',lemon(S.pet,feeling,dirt)+'<span class="sr">Acariciar a Mimo</span>','portrait')}</section>
  <button type="button" class="level" data-a="level"><span class="row"><b>✦ Nivel ${progress.level}</b><small>${progress.progress} / ${progress.needed} para subir ›</small></span>${bar(progress.fraction)}</button>`
+ if(horoscope&&date===today())html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-haspopup="dialog"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle" aria-live="polite">${esc(horoscopeLabel(horoscope))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
  if(dirt)html+='<small class="careHint">Un poco de cuidado y vuelvo a brillar. Registra tus pasos, skincare o actividad de hoy.</small>'
  html+=doseList(list,d,count)
  html+=section('Cuidados')+card('Skincare','Skincare','Cuidado diario',btn('skin',d.skin?'✓ Hecho':'Marcar','compact '+(d.skin?'done':'')),'peach','editDay:'+date,'Editar skincare')+section('Movimiento',btn(S.goal?'tab:1':'goals',S.goal?n+' de '+S.goal+' días ›':'Mis metas ›'))+activity+card('Pelo','Mi pelo',hair?.cm!=null?hair.cm+' cm':'Medición mensual',btn('tab:2','Ver ›'),'peach','hair','Editar medida, foto y notas')
- if(horoscope&&date===today())html+=`<button type="button" class="horoscopeCard" data-a="horoscopeDetail" aria-label="Leer horóscopo de ${esc(horoscope.name)}"><span class="horoscopeSign" aria-hidden="true">${horoscope.symbol.replace(/\uFE0F/g,'')}&#xFE0E;</span><span class="grow"><small class="horoscopeLabel">${horoscope.name} · Horóscopo de hoy</small><span class="horoscopeTitle">${esc(horoscopeLabel(horoscope))}</span></span><span aria-hidden="true" class="horoscopeArrow">›</span></button>`
+
 
  }
  if(tab===1){
@@ -219,7 +220,7 @@ function horoscopeLabel(item){
  return horoscopeFeed?.awaitingPublication?'Pendiente de publicación':'Horóscopo no disponible'
 }
 async function refreshHoroscope(){
- if(!S||S.zodiac==='off'||tab!==0||date!==today()||document.hidden||horoscopeLoading)return
+ if(!S||S.zodiac==='off'||tab!==0||date!==today()||!navigator.onLine||document.hidden||horoscopeLoading)return
  const day=today()
  if(dailyHoroscope(day,S.zodiac,horoscopeFeed)?.title){prefetchTauro(day);return}
  if(horoscopeRequestDay===day&&Date.now()<horoscopeRetryAt)return
@@ -227,11 +228,17 @@ async function refreshHoroscope(){
  try{
   const response=await fetch('/api/horoscope',{cache:'no-store'})
   if(!response.ok)throw Error('Unavailable')
-  horoscopeFeed=await response.json()
- }catch{horoscopeFeed={date:day,available:false}}finally{horoscopeLoading=false}
+  const feed=await response.json()
+  if(feed.date!==day)throw Error('Fecha distinta')
+  horoscopeFeed=feed
+ }catch{
+  horoscopeFeed={date:day,available:false,failed:true}
+  horoscopeRetryAt=Date.now()+60000
+ }finally{horoscopeLoading=false}
  if(!S||S.zodiac==='off'||tab!==0||today()!==day)return
  const item=dailyHoroscope(day,S.zodiac,horoscopeFeed),title=$('.horoscopeTitle')
  if(title&&item)title.textContent=horoscopeLabel(item)
+ if(title&&sheet.open&&sheet.querySelector('[data-waiting-forecast]'))showHoroscopeDetail()
  prefetchTauro(day)
 }
 let editing
@@ -298,8 +305,12 @@ function showHoroscopeDetail(){
  modal(symbol+' '+name+' · Hoy',`<div class="horoscopeDetailIntro"><small>${fmt(day)} · Lectura lúdica</small>${reading?.title?`<h3>${esc(reading.title)}</h3>`:''}</div><div class="horoscopeDetailContent" aria-live="polite"><p>Consultando tu lectura…</p></div><footer class="dailySource"><a href="https://cosmyday.com/horoscope" target="_blank" rel="noopener noreferrer">Horóscopo por CosmyDay</a> · Traducción automática</footer>`)
  const content=sheet.querySelector('.horoscopeDetailContent')
  sheet.scrollTop=0
- if(reading?.unavailable&&horoscopeFeed?.awaitingPublication){
-  content.textContent='CosmyDay todavía muestra la lectura anterior. Volveremos a consultar la de hoy automáticamente cada 15 minutos.'
+ if(!reading?.title&&(horoscopeLoading||horoscopeFeed?.awaitingPublication||horoscopeFeed?.failed)){
+  content.dataset.waitingForecast='true'
+  if(horoscopeLoading)return
+  const info=horoscopeFeed.awaitingPublication?'CosmyDay todavía no ha publicado la lectura de hoy. Se comprueba cada 15 minutos mientras estás en Hoy.':'No se pudo cargar el horóscopo. Volveremos a intentarlo en un minuto.'
+  content.innerHTML='<p>'+info+'</p>'+btn('retryForecast','Volver a consultar','full')
+
   return
  }
  function display(feed){
@@ -413,6 +424,13 @@ async function click(a,id){
  case 'hair':return hairForm()
  case 'hairPoint':return selectHairPoint(id)
  case 'horoscope':return horoscopeForm()
+ case 'retryForecast':
+  if(date!==today()){sheet.close();date=today();render();return}
+  if(!navigator.onLine)return message('Sin conexión. Se actualizará al volver a conectarte.')
+  horoscopeRetryAt=0
+  sheet.querySelector('.horoscopeDetailContent').textContent='Consultando tu lectura…'
+  void refreshHoroscope()
+  return
  case 'horoscopeDetail':return showHoroscopeDetail()
  case 'account':return accountView()
  case 'refreshApp':return refreshAppNow()
@@ -601,6 +619,10 @@ window.addEventListener('pagehide',stopVersionStream)
 setInterval(()=>{refresh();refreshHoroscope();refreshMimoClock()},5000)
 setInterval(checkVersion,5000)
 function connection(){
+ if(navigator.onLine&&horoscopeFeed?.failed){
+  horoscopeRetryAt=0
+  void refreshHoroscope()
+ }
  $('#connection').hidden=navigator.onLine
  if(navigator.onLine&&!S&&!busy&&!root.children.length)run(load)
 }
