@@ -1,6 +1,6 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
-COPY package*.json ./
+COPY --chmod=644 package*.json ./
 RUN npm ci --include=dev --ignore-scripts
 COPY scripts/build.js ./scripts/
 COPY public ./public
@@ -10,7 +10,7 @@ RUN FIRULIS_VITE=1 npm test
 
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY package*.json ./
+COPY --chmod=644 package*.json ./
 RUN npm ci --omit=dev --ignore-scripts && mkdir /data && chown node:node /data
 COPY --chown=node:node server.js schedule.js horoscope-provider.js ./
 # CommonJS modules shared with the server, outside the static root.
