@@ -150,6 +150,35 @@ function healthGuide(key) {
   )
   sheet.scrollTop = 0
 }
+
+function widgetGuide(key) {
+  const sync = data.widget
+  const iron = (S.meds || []).filter((m) => /hierro|iron|ferro|ferritin/i.test(m.name || ''))
+  modal(
+    'Widget de hierro',
+    '<p>Conecta el widget de Scriptable con tu toma de hierro. Funciona también si entras con Google: la clave solo permite ver y marcar la toma de hoy, caduca en 180 días y puedes desconectarla cuando quieras.</p>' +
+      (iron.length !== 1
+        ? `<p><b>${iron.length ? 'Hay varias tomas con «hierro» en el nombre; deja solo una.' : 'Primero crea en Rutina una toma con «Hierro» en el nombre.'}</b></p>`
+        : key
+          ? `<p>Clave del widget para «${esc(iron[0].name)}». Solo se muestra ahora. Pégala en Scriptable al ejecutar Fiona-Hierro.</p>
+ <code hidden id="widgetKey">${key}</code>${btn('copyHealth:widgetKey', 'Copiar clave', 'primary full')}`
+          : btn('widgetConnect', sync ? 'Renovar clave' : 'Generar clave del widget', 'primary full')) +
+      (sync ? btn('widgetDisconnect', 'Desconectar widget', 'danger full') : ''),
+  )
+  sheet.scrollTop = 0
+}
+async function linkWidget(action) {
+  if (data.widget && !confirm('La clave actual del widget dejará de funcionar. ¿Continuar?')) return
+  try {
+    const result = await api('widget/link', { action: action === 'widgetConnect' ? 'connect' : 'disconnect' })
+    delete data.tag
+    data.widget = result.linked ? { expires: result.expires, updated: null } : null
+    widgetGuide(result.key)
+  } catch {
+    message('No se pudo conectar el widget. Revisa que exista una sola toma con «Hierro» en el nombre.')
+  }
+}
+
 async function linkHealth(action) {
   if (data.health && !confirm('El atajo actual dejará de funcionar. ¿Continuar?')) return
   const result = await api('steps/link', { action })

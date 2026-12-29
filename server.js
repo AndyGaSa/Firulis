@@ -307,6 +307,49 @@ app.post(
     res.json({ ok: true, date, steps })
   },
 )
+
+const widget = require('./widget-token')
+db.exec(
+  'CREATE TABLE IF NOT EXISTS widget_links(name TEXT PRIMARY KEY,digest TEXT UNIQUE NOT NULL,med_id TEXT NOT NULL,expires INTEGER NOT NULL,updated INTEGER)',
+)
+// Scriptable has no session cookie and Google accounts have no password.
+// This scoped, revocable token can only read/toggle ONE iron med's today take.
+function widgetLink(req) {
+  const token = req.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1]
+  if (!token) return null
+  const link = sql(
+    'SELECT name,med_id,expires,state,rev FROM widget_links JOIN users USING(name) WHERE digest=?',
+  ).get(widget.digest(token))
+  if (!link || link.expires < Date.now()) return null
+  const state = JSON.parse(link.state)
+  const med = (state.meds || []).find((m) => m.id === link.med_id)
+  if (!widget.isIronMed(med)) return null
+  return { ...link, state, med }
+}
+const widgetLimit = require('express-rate-limit').rateLimit({ windowMs: 60000, limit: 60 })
+app.get('/widget/iron', widgetLimit, (req, res) => {
+  const link = widgetLink(req)
+  if (!link) return res.sendStatus(401)
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+  res.json({ ok: true, expires: link.expires, ...widget.snapshot(link.state, link.med, today) })
+})
+app.post('/widget/iron/toggle', widgetLimit, (req, res) => {
+  const link = widgetLink(req)
+  if (!link) return res.sendStatus(401)
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+  if (req.body?.date !== today) return res.sendStatus(400)
+  const hhmm = new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 5)
+  const taken = widget.toggleToday(link.state, link.med.id, today, hhmm)
+  link.state.pet = wallet(link.state, link.state.pet)
+  const result = sql('UPDATE users SET state=?,rev=rev+1 WHERE name=? AND rev=?').run(
+    JSON.stringify(link.state),
+    link.name,
+    link.rev,
+  )
+  if (!result.changes) return res.sendStatus(409)
+  sql('UPDATE widget_links SET updated=? WHERE name=?').run(Date.now(), link.name)
+  res.json({ ok: true, taken, ...widget.snapshot(link.state, link.med, today) })
+})
 app.use((req, res, next) => {
   req.sid = req.headers.cookie?.match(/(?:^|; )firulis=([\w-]+)/)?.[1] || ''
   req.user = sql('SELECT * FROM sessions JOIN users USING(name) WHERE id=? AND expires>?').get(
@@ -338,18 +381,48 @@ app.post('/steps/link', (req, res) => {
   sql('INSERT OR REPLACE INTO step_links(name,digest) VALUES(?,?)').run(req.user.name, digest(key))
   res.json({ linked: true, key })
 })
+
+// Mint/rotate/revoke the widget token. Session cookie required, so a Google
+// login works exactly like a password login. Key shown once; only digest stored.
+app.post('/widget/link', (req, res) => {
+  if (!req.is('application/json')) return res.sendStatus(415)
+  if (req.body?.action === 'disconnect') {
+    sql('DELETE FROM widget_links WHERE name=?').run(req.user.name)
+    return res.json({ linked: false })
+  }
+  if (req.body?.action !== 'connect') return res.sendStatus(400)
+  const state = JSON.parse(req.user.state)
+  const meds = (state.meds || []).filter(widget.isIronMed)
+  const med = meds.find((m) => m.id === req.body.medId) || (meds.length === 1 ? meds[0] : null)
+  if (!med) return res.status(422).json({ error: 'iron-med', count: meds.length })
+  const key = widget.mintKey()
+  const expires = Date.now() + widget.TTL_MS
+  sql('INSERT OR REPLACE INTO widget_links(name,digest,med_id,expires) VALUES(?,?,?,?)').run(
+    req.user.name,
+    widget.digest(key),
+    med.id,
+    expires,
+  )
+  res.json({ linked: true, key, medName: med.name, expires })
+})
+app.get('/widget/link', (req, res) => {
+  const row = sql('SELECT med_id,expires,updated FROM widget_links WHERE name=?').get(req.user.name)
+  res.json(row ? { linked: true, expires: row.expires, updated: row.updated } : { linked: false })
+})
 app.get('/state', (req, res) => {
   const { state, name, rev, sub } = req.user
   const health = sql('SELECT updated FROM step_links WHERE name=?').get(name) || null
+  const widgetLinkRow = sql('SELECT expires,updated FROM widget_links WHERE name=?').get(name) || null
   // Every persisted edit increments rev. The wallet also changes at Madrid midnight.
   const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
-  const tag = digest(JSON.stringify([req.sid, rev, health, !!sub, day, pageRevision, publicKey]))
+  const tag = digest(JSON.stringify([req.sid, rev, health, widgetLinkRow, !!sub, day, pageRevision, publicKey]))
   if (req.get('X-State-Tag') === tag) return res.status(204).end()
   const parsed = JSON.parse(state)
   parsed.pet = wallet(parsed, parsed.pet)
   res.json({
     tag,
     health,
+    widget: widgetLinkRow,
     state: parsed,
     name: name.startsWith('google:') ? 'Cuenta de Google' : name,
     rev,

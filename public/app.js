@@ -116,7 +116,7 @@ async function api(url, body) {
           ? 'Revisa el usuario y la contraseña.'
           : 'No se pudo guardar. Inténtalo otra vez.',
     )
-  return body && url !== 'steps/link' ? null : r.json()
+  return body && url !== 'steps/link' && url !== 'widget/link' ? null : r.json()
 }
 async function load() {
   let result
@@ -936,6 +936,11 @@ async function click(a, id) {
     case 'connect':
     case 'disconnect':
       return linkHealth(a)
+    case 'widget':
+      return widgetGuide()
+    case 'widgetConnect':
+    case 'widgetDisconnect':
+      return linkWidget(a)
     case 'copyHealth':
       return copyHealth(id)
     case 'hair':

@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --check server.js && node --check public/views.js && node --check public/app.js && node --check public/pet.js && node --check public/motion.js && node --check public/horoscope.js && node --check public/goals.js && node --check public/tour.js && node --test schedule.test.js auth.test.js pet.test.js progress.test.js",
+    "test": "node --check server.js && node --check widget-token.js && node --check public/views.js && node --check public/app.js && node --check public/pet.js && node --check public/motion.js && node --check public/horoscope.js && node --check public/goals.js && node --check public/tour.js && node --test schedule.test.js auth.test.js pet.test.js progress.test.js widget.test.js",
     "test:bun": "bun test",
     "lint": "bun scripts/lint.js",
     "check": "bun run lint && bun run fmt:check && bun test",

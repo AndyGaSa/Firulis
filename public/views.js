@@ -233,6 +233,7 @@ function accountView() {
   ${entry('goals', 'Mis metas', 'Pasos, ejercicio y pelo', 'Actividad')}
   ${entry('alerts', 'Avisos', data.alerts ? 'Activados en esta sesión' : 'Configurar recordatorios', 'bell')}
   ${entry('health', 'Salud del iPhone', data.health ? 'Gestionar conexión' : 'Sincronizar pasos con Atajos', 'health')}
+  ${entry('widget', 'Widget de hierro', data.widget ? 'Gestionar clave Scriptable' : 'Conectar widget Scriptable', 'health')}
   ${entry('horoscope', 'Horóscopo', zodiacSigns.find(([id]) => id === S.zodiac)?.[1] || 'Elegir signo', 'star')}
   ${entry('tour:0', 'Repetir tutorial', 'Conoce las secciones', 'book')}
   ${entry('install', 'Instalar en el móvil', 'Añadir a inicio', 'device')}
